@@ -37,8 +37,7 @@ public enum ProcessInfoReader {
         guard written > 0 else { return [] }
         // proc_listallpids dönüş değeri yazılan toplam byte değil, yazılan PID sayısı (Apple docs).
         // Buffer'ı written'a göre kırp.
-        let n = Int(written) / MemoryLayout<pid_t>.size
-        let actual = min(n > 0 ? n : Int(written), cap)
+        let actual = min(Int(written), cap)
         return Array(buffer.prefix(actual)).filter { $0 > 0 }
     }
 
