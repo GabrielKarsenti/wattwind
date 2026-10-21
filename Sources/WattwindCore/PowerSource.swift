@@ -21,6 +21,7 @@ public struct BatterySnapshot {
     public let amperage_mA: Int            // negatif = deşarj, pozitif = şarj
     public let temperatureC: Double        // °C (Temperature × 0.01)
     public let macOsTimeRemainingMin: Int? // sistem tahmini (kaynaklı)
+    public let macOsTimeToFullChargeMin: Int?
     public let cycleCount: Int
     public let serial: String?
     public let lowPowerModeEnabled: Bool
@@ -127,13 +128,30 @@ public enum PowerSourceReader {
             ?? (dict["Amperage"] as? Int) ?? 0
         let isCharging = (dict["IsCharging"] as? Bool) ?? false
         let external = (dict["ExternalConnected"] as? Bool) ?? false
-        let design = (dict["DesignCapacity"] as? Int) ?? 0
-        let rawMax = (dict["AppleRawMaxCapacity"] as? Int) ?? 0
+        let batteryData = dict["BatteryData"] as? [String: Any] ?? [:]
+        let design = (dict["DesignCapacity"] as? Int) ?? (batteryData["DesignCapacity"] as? Int) ?? 0
+        let rawMax = (dict["AppleRawMaxCapacity"] as? Int) ?? (batteryData["AppleRawMaxCapacity"] as? Int) ?? 0
         let maxCap = rawMax > 0 ? rawMax : design
-        let curRaw = (dict["AppleRawCurrentCapacity"] as? Int) ?? 0
+        let curRaw = (dict["AppleRawCurrentCapacity"] as? Int) ?? (batteryData["AppleRawCurrentCapacity"] as? Int) ?? 0
         let tRem = (dict["TimeRemaining"] as? Int).flatMap { $0 > 0 && $0 < 65535 ? $0 : nil }
+        // IOPS explicitly distinguishes charging time from time until empty.
+        var timeToFull: Int?
+        if isCharging, let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+           let sources = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] {
+            for source in sources {
+                guard let description = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any],
+                      description[kIOPSIsChargingKey] as? Bool == true,
+                      let minutes = description[kIOPSTimeToFullChargeKey] as? Int,
+                      minutes > 0, minutes < 65535 else { continue }
+                timeToFull = minutes
+                break
+            }
+        }
+        if isCharging, timeToFull == nil, let minutes = dict["AvgTimeToFull"] as? Int,
+           minutes > 0, minutes < 65535 { timeToFull = minutes }
         let cycles = (dict["CycleCount"] as? Int) ?? 0
-        let temp = Double((dict["Temperature"] as? Int) ?? 0) / 100.0
+        let temp = ((dict["Temperature"] as? Int) ?? (batteryData["Temperature"] as? Int))
+            .map { Double($0) / 100.0 } ?? .nan
         let serial = dict["Serial"] as? String
 
         return BatterySnapshot(
@@ -147,6 +165,7 @@ public enum PowerSourceReader {
             amperage_mA: amperage,
             temperatureC: temp,
             macOsTimeRemainingMin: tRem,
+            macOsTimeToFullChargeMin: timeToFull,
             cycleCount: cycles,
             serial: serial,
             lowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled
