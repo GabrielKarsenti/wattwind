@@ -30,6 +30,7 @@ public struct DateRange {
 
 public final class Reporter {
     private let db: Database
+    var dbForBatteryUsage: Database { db }
     public init(db: Database) { self.db = db }
 
     public func top(range: DateRange, limit: Int = 20, onlyBattery: Bool = false) throws -> [TopRow] {
