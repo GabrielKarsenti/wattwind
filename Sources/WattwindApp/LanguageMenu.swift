@@ -79,7 +79,7 @@ struct LanguageMenuItem: View {
     private func promptRestart(for code: String?) {
         let alert = NSAlert()
         alert.messageText = NSLocalizedString("Restart to change language", comment: "")
-        alert.informativeText = NSLocalizedString("OpenMacBattery needs to restart for the new language to take effect.", comment: "")
+        alert.informativeText = NSLocalizedString("Wattwind needs to restart for the new language to take effect.", comment: "")
         alert.addButton(withTitle: NSLocalizedString("Restart Now", comment: ""))
         alert.addButton(withTitle: NSLocalizedString("Later", comment: ""))
         alert.alertStyle = .informational

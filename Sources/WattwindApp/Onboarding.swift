@@ -1,6 +1,6 @@
 import SwiftUI
 import AppKit
-import OpenMacBatteryCore
+import WattwindCore
 
 struct OnboardingView: View {
     @Binding var isPresented: Bool
@@ -12,7 +12,7 @@ struct OnboardingView: View {
             Image(systemName: "bolt.batteryblock.fill")
                 .font(.system(size: 56))
                 .foregroundStyle(Color.accentColor)
-            Text("Welcome to OpenMacBattery")
+            Text("Welcome to Wattwind")
                 .font(.title)
                 .fontWeight(.semibold)
             VStack(alignment: .leading, spacing: 8) {
@@ -106,11 +106,11 @@ struct BulletRow: View {
 
 func embeddedCLIPath() -> String {
     if let res = Bundle.main.resourcePath {
-        let p = res + "/openmacbattery"
+        let p = res + "/wattwind"
         if FileManager.default.fileExists(atPath: p) { return p }
     }
     let cwd = FileManager.default.currentDirectoryPath
-    let dev = cwd + "/.build/release/openmacbattery"
+    let dev = cwd + "/.build/release/wattwind"
     if FileManager.default.fileExists(atPath: dev) { return dev }
-    return "/opt/homebrew/bin/openmacbattery"
+    return "/opt/homebrew/bin/wattwind"
 }

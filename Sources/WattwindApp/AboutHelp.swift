@@ -1,14 +1,13 @@
 import SwiftUI
 import AppKit
 
-/// Apple → BatTracker → About BatTracker
 enum AboutPanel {
     static func show() {
         let credits = NSAttributedString(
             string: NSLocalizedString(
                 "Per-app battery & energy tracker for macOS.\nFind out who's draining your battery — looking back, not just right now.\n\nData stays on this Mac. Nothing is sent over the network.",
                 comment: ""
-            ),
+            ) + "\n\n" + NSLocalizedString("Based on OpenMacBattery by Murat Dugan. Changed and extended by Gabriel Karsenti.", comment: ""),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 11),
                 .foregroundColor: NSColor.secondaryLabelColor
@@ -16,24 +15,23 @@ enum AboutPanel {
         )
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "OpenMacBattery",
+            .applicationName: "Wattwind",
             .applicationVersion: "0.1",
             .version: "1",
             .credits: credits,
             NSApplication.AboutPanelOptionKey(rawValue: "Copyright"):
-                NSLocalizedString("© 2026 — open source, free for personal use", comment: "")
+                NSLocalizedString("© 2026. Free software under the AGPL-3.0 license.", comment: "")
         ])
     }
 }
 
-/// Help → BatTracker Help
 struct HelpView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Group {
-                    Text("OpenMacBattery Help").font(.title).fontWeight(.semibold)
-                    Text("Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; OpenMacBattery remembers the past.")
+                    Text("Wattwind Help").font(.title).fontWeight(.semibold)
+                    Text("Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; Wattwind remembers the past.")
                         .foregroundStyle(.secondary)
                 }
 
@@ -42,6 +40,12 @@ struct HelpView: View {
                     bullet("The sidebar lists apps sorted by energy. Badges (**High / Medium / Low**) reflect their share of the total.")
                     bullet("Use the **Today / This week** menu at the top to look back as far as your data goes.")
                     bullet("**On battery only** filter — strips out measurements taken while plugged in. The real question is who eats your battery while unplugged.")
+                }
+
+                section(title: "Activity and fans") {
+                    bullet("**Activity**, at the top of the window, shows load, CPU, GPU, memory, swap, heat, fans, power, network and disk, now and over time, and when the Mac was overloaded.")
+                    bullet("Fan speeds are set from the menu bar. The first time, macOS asks for your password to install the small helper that can change them.")
+                    bullet("The fans go back to macOS when Wattwind quits, and run at full speed if the processor reaches 95 °C.")
                 }
 
                 section(title: "Quitting an app") {
@@ -59,7 +63,7 @@ struct HelpView: View {
                 section(title: "Joules vs scores?") {
                     Text("Apple's `ri_billed_energy` counter is undocumented. To display real joule values, run a one-time calibration:")
                         .foregroundStyle(.secondary)
-                    Text("openmacbattery calibrate --duration 300")
+                    Text("wattwind calibrate --duration 300")
                         .font(.system(.caption, design: .monospaced))
                         .padding(8)
                         .background(RoundedRectangle(cornerRadius: 4).fill(.background.tertiary))
@@ -68,16 +72,16 @@ struct HelpView: View {
                 }
 
                 section(title: "Where is the data?") {
-                    bullet("`~/Library/Application Support/BatteryTracker/data.db` — only you can read it (600 permissions).")
-                    bullet("Nothing is sent over the network. There is no networking code.")
-                    bullet("Raw samples are kept 7 days, hourly summaries 180 days. Cleaned automatically.")
+                    bullet("`~/Library/Application Support/Wattwind/data.db` — only you can read it (600 permissions).")
+                    bullet("Nothing is sent over the network.")
+                    bullet("Battery use by app is kept every minute for 7 days and every hour for 180 days. Activity is kept every minute for 90 days. Older readings are deleted automatically.")
                 }
 
                 section(title: "Troubleshooting") {
                     bullet("No data filling in? Check Settings to confirm background tracking is enabled.")
                     bullet("Sidebar empty? The daemon needs to run for at least 2 minutes (deltas need 2 samples).")
                     bullet("Logs: Settings → \"Open log\".")
-                    bullet("Reset all data: in Terminal, `openmacbattery reset --confirm`.")
+                    bullet("Reset all data: in Terminal, `wattwind reset --confirm`.")
                 }
             }
             .padding(28)
