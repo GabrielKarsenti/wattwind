@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds a self-contained OpenMacBattery.app bundle with both GUI and CLI inside.
+# Builds a self-contained Wattwind.app bundle with both GUI and CLI inside.
 # Optional flag: --install copies the bundle to /Applications and offers to start.
 #
 # Usage:
-#   ./scripts/make-app.sh             # build into ./build/OpenMacBattery.app
+#   ./scripts/make-app.sh             # build into ./build/Wattwind.app
 #   ./scripts/make-app.sh --install   # also copy to /Applications and open
 set -euo pipefail
 
@@ -18,15 +18,18 @@ for arg in "$@"; do
 done
 
 echo "Building release..."
-swift build -c release --arch arm64 >/dev/null
+swift build --build-system native --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -c release --arch arm64
 
-APP_DIR="$ROOT/build/OpenMacBattery.app"
+APP_DIR="$ROOT/build/Wattwind.app"
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS"
 mkdir -p "$APP_DIR/Contents/Resources"
 
-cp .build/release/openmacbattery-gui "$APP_DIR/Contents/MacOS/OpenMacBattery"
-cp .build/release/openmacbattery     "$APP_DIR/Contents/Resources/openmacbattery"
+cp .build/release/wattwind-gui "$APP_DIR/Contents/MacOS/Wattwind"
+cp .build/release/wattwind     "$APP_DIR/Contents/Resources/wattwind"
+# Fan control: installed later, only from the app and only with an administrator's password.
+cp .build/release/wattwind-fan-helper "$APP_DIR/Contents/Resources/wattwind-fan-helper"
+cp assets/local.wattwind.fanhelper.plist "$APP_DIR/Contents/Resources/"
 
 # App icon
 if [ -f "$ROOT/assets/AppIcon.icns" ]; then
@@ -34,7 +37,7 @@ if [ -f "$ROOT/assets/AppIcon.icns" ]; then
 fi
 
 # Localizations — copy each .lproj into Contents/Resources/ at top level.
-SPM_BUNDLE=$(find .build/arm64-apple-macosx/release -maxdepth 2 -name "*OpenMacBatteryApp.bundle" -type d | head -1)
+SPM_BUNDLE=$(find .build/arm64-apple-macosx/release -maxdepth 2 -name "*WattwindApp.bundle" -type d | head -1)
 if [ -n "$SPM_BUNDLE" ]; then
     for lproj in "$SPM_BUNDLE"/*.lproj; do
         [ -d "$lproj" ] || continue
@@ -54,12 +57,12 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>           <string>OpenMacBattery</string>
-    <key>CFBundleDisplayName</key>    <string>OpenMacBattery</string>
-    <key>CFBundleIdentifier</key>     <string>com.openmacbattery.gui</string>
+    <key>CFBundleName</key>           <string>Wattwind</string>
+    <key>CFBundleDisplayName</key>    <string>Wattwind</string>
+    <key>CFBundleIdentifier</key>     <string>local.wattwind</string>
     <key>CFBundleVersion</key>        <string>1</string>
     <key>CFBundleShortVersionString</key><string>0.1</string>
-    <key>CFBundleExecutable</key>     <string>OpenMacBattery</string>
+    <key>CFBundleExecutable</key>     <string>Wattwind</string>
     <key>CFBundleIconFile</key>       <string>AppIcon</string>
     <key>CFBundlePackageType</key>    <string>APPL</string>
     <key>LSMinimumSystemVersion</key> <string>14.0</string>
@@ -81,22 +84,28 @@ cat > "$APP_DIR/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-codesign --force --sign - --deep "$APP_DIR" 2>/dev/null || true
+# Signs a clean copy outside Documents, where macOS keeps adding file attributes
+# that codesign refuses.
+sign_app() {
+    xattr -cr "$1"
+    codesign --force --sign - --deep "$1" 2>/dev/null
+    codesign --verify "$1"
+}
+SIGN_DIR=$(mktemp -d)
+trap 'rm -rf "$SIGN_DIR"' EXIT
+ditto --noextattr --norsrc "$APP_DIR" "$SIGN_DIR/Wattwind.app"
+sign_app "$SIGN_DIR/Wattwind.app"
 
 echo "Bundle: $APP_DIR"
 
 if [[ "$INSTALL_TO_APPLICATIONS" -eq 1 ]]; then
-    DEST="/Applications/OpenMacBattery.app"
+    DEST="/Applications/Wattwind.app"
     echo
     echo "Installing to $DEST ..."
-    # Eski sürümleri (BatTracker) söküp temizle
-    /bin/launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.murat.battracker.plist" 2>/dev/null || true
-    /bin/launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/com.openmacbattery.plist" 2>/dev/null || true
-    rm -f "$HOME/Library/LaunchAgents/com.murat.battracker.plist"
-    rm -rf /Applications/BatTracker.app
+    /bin/launchctl bootout "gui/$(id -u)" "$HOME/Library/LaunchAgents/local.wattwind.collector.plist" 2>/dev/null || true
     rm -rf "$DEST"
-    cp -R "$APP_DIR" "$DEST"
-    codesign --force --sign - --deep "$DEST" 2>/dev/null || true
+    ditto "$SIGN_DIR/Wattwind.app" "$DEST"
+    codesign --verify "$DEST"
     echo "Done. Launching..."
     open "$DEST"
 else

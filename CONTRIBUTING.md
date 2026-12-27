@@ -1,58 +1,37 @@
-# Contributing to OpenMacBattery
+# Working on Wattwind
 
-Thanks for considering a contribution! This is a small project — every PR matters.
-
-## Quick start
+## Build
 
 ```bash
-git clone https://github.com/MuratDugan/openmacbattery.git
-cd openmacbattery
-swift build -c release --arch arm64
-swift test
-./scripts/make-app.sh   # builds .app into ./build/
+./scripts/make-app.sh             # makes build/Wattwind.app
+./scripts/make-app.sh --install   # also puts it in Applications
 ```
 
-## Code
+## Check
 
-- **Language**: Swift 5.9+
-- **Style**: defaults — no SwiftLint config yet, just match the existing code.
-- **Architecture**: three SPM targets — `OpenMacBatteryCore` (data + sampler), `OpenMacBattery` (CLI), `OpenMacBatteryApp` (SwiftUI GUI).
-- **Tests**: XCTest under `Tests/OpenMacBatteryCoreTests/`. Run with `swift test`.
+```bash
+for check in scripts/check-*.sh; do "$check"; done
+```
+
+Each one builds a small part by itself and tests it. The fan checks use pretend fans, so they never touch the real ones. `swift test` needs the full Xcode.
+
+## Where things are
+
+| Folder | What is in it |
+| --- | --- |
+| `Sources/WattwindApp` | The menu bar and the window |
+| `Sources/WattwindCore` | The collector, the database and what reads it |
+| `Sources/CActivity` | One reading of the whole Mac, in C |
+| `Sources/FanKit`, `Sources/CFanHardware` | Fan rules, and reading and setting the fans |
+| `Sources/WattwindFanHelper` | The helper that runs as an administrator |
+| `Sources/Wattwind` | The `wattwind` command |
 
 ## Translations
 
-UI is localized in 8 languages under `Sources/OpenMacBatteryApp/Resources/{lang}.lproj/Localizable.strings`. The non-English translations are **machine-quality** as a starting point — native-speaker reviews are highly welcome.
+The battery part is in 8 languages, in `Sources/WattwindApp/Resources`. Fans and activity are in English only so far. Change the right side of each line, never the left, and keep marks such as `%lld` and `%@`.
 
-To improve a translation:
-
-1. Pick the file (e.g. `de.lproj/Localizable.strings`).
-2. Edit the value (right side of `=`); never the key (left side).
-3. **Preserve format specifiers** — `%lld`, `%@`, `%1$@`, `%2$lld` — and `%%` for literal `%`.
-4. Submit a PR. One language per PR keeps reviews simple.
-
-To add a new language:
-
-1. Copy `en.lproj/` to `xx.lproj/` (e.g. `it.lproj/` for Italian).
-2. Translate the values.
-3. Add `xx` to `CFBundleLocalizations` in `scripts/make-app.sh`.
-4. Add it to `AppLanguages.supported` in `Sources/OpenMacBatteryApp/LanguageMenu.swift`.
-
-## Bugs / feature requests
-
-Open an issue. For bugs, include:
-
-- macOS version (`sw_vers`)
-- Mac model (`sysctl -n hw.model`)
-- A snippet from `~/Library/Logs/openmacbattery.error.log`
-- What you expected vs. what happened
-
-## Before opening a PR
-
-- `swift build -c release --arch arm64` — clean build
-- `swift test` — all green
-- `./scripts/make-app.sh && open build/OpenMacBattery.app` — manual smoke test
-- Git history: squash WIP commits, write a clear commit message
+A new language also has to be added to `CFBundleLocalizations` in `scripts/make-app.sh` and to `AppLanguages.supported` in `Sources/WattwindApp/LanguageMenu.swift`.
 
 ## License
 
-By contributing, you agree your contribution is licensed under [AGPL-3.0](LICENSE).
+Changes are shared under the [AGPL-3.0](LICENSE), like the rest.

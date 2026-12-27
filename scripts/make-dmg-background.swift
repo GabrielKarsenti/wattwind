@@ -26,7 +26,7 @@ NSRect(x: 0, y: 0, width: width, height: height).fill()
 // which corresponds to backgroundImageY = height - 220 = 280 in AppKit bottom-up coords.
 
 // Title — top of window
-let title = "Drag OpenMacBattery → Applications"
+let title = "Drag Wattwind → Applications"
 let titleAttrs: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 24, weight: .semibold),
     .foregroundColor: NSColor(white: 0.15, alpha: 1)
@@ -88,7 +88,7 @@ let dragSize = (drag as NSString).size(withAttributes: dragAttrs)
 )
 
 // Footer — bottom
-let footer = "OpenMacBattery — open source per-app battery monitor"
+let footer = "Wattwind — open source per-app battery monitor"
 let footAttrs: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 11, weight: .regular),
     .foregroundColor: NSColor(white: 0.45, alpha: 1)

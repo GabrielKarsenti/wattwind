@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds OpenMacBattery.app and packages it into a drag-to-install DMG with
+# Builds Wattwind.app and packages it into a drag-to-install DMG with
 # a custom background, fixed window size, and icons positioned where the
 # background's arrow points.
 #
-# Output: build/OpenMacBattery-<version>.dmg
+# Output: build/Wattwind-<version>.dmg
 #
 # Usage:
 #   ./scripts/make-dmg.sh           # uses version from Info.plist
@@ -16,7 +16,7 @@ cd "$ROOT"
 # 1. Build the .app bundle
 bash scripts/make-app.sh
 
-APP="$ROOT/build/OpenMacBattery.app"
+APP="$ROOT/build/Wattwind.app"
 [ -d "$APP" ] || { echo "Error: $APP not found"; exit 1; }
 
 BG="$ROOT/assets/dmg-background.png"
@@ -28,15 +28,15 @@ if [ "${1:-}" != "" ]; then
 else
     VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist" 2>/dev/null || echo "0.1")
 fi
-DMG="$ROOT/build/OpenMacBattery-${VERSION}.dmg"
-TMP_DMG="$ROOT/build/OpenMacBattery-${VERSION}-rw.dmg"
-VOLNAME="OpenMacBattery ${VERSION}"
+DMG="$ROOT/build/Wattwind-${VERSION}.dmg"
+TMP_DMG="$ROOT/build/Wattwind-${VERSION}-rw.dmg"
+VOLNAME="Wattwind ${VERSION}"
 
 # 3. Stage folder with .app, /Applications shortcut, hidden .background folder
 STAGE="$ROOT/build/dmg-stage"
 rm -rf "$STAGE" "$DMG" "$TMP_DMG"
 mkdir -p "$STAGE/.background"
-cp -R "$APP" "$STAGE/OpenMacBattery.app"
+cp -R "$APP" "$STAGE/Wattwind.app"
 ln -s /Applications "$STAGE/Applications"
 cp "$BG" "$STAGE/.background/background.png"
 
@@ -72,7 +72,7 @@ tell application "Finder"
         set icon size of viewOptions to 96
         set text size of viewOptions to 13
         set background picture of viewOptions to file ".background:background.png"
-        set position of item "OpenMacBattery.app" of container window to {200, 230}
+        set position of item "Wattwind.app" of container window to {200, 230}
         set position of item "Applications" of container window to {600, 230}
         update without registering applications
         delay 1
