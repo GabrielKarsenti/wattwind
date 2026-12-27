@@ -1,7 +1,7 @@
 import Foundation
 import AppKit
 import SwiftUI
-import OpenMacBatteryCore
+import WattwindCore
 
 /// Helper / XPC process'leri parent .app'e katlayan ve sistem servislerini sınıflandıran model.
 struct GroupedApp: Identifiable, Hashable {
@@ -56,11 +56,20 @@ enum AppGrouping {
             let row: TopRow
         }
 
+        var bundleCache: [String: String] = [:]
         let pres: [Pre] = rows.map { row in
             let pAppPath = parentAppPath(execPath: row.execPath)
-            let pBundle = pAppPath.flatMap { readBundleId(at: $0) }
+            let pBundle = pAppPath.flatMap { path -> String? in
+                if let cached = bundleCache[path] { return cached.isEmpty ? nil : cached }
+                let bundle = readBundleId(at: path)
+                bundleCache[path] = bundle ?? ""
+                return bundle
+            }
             // Display: parent .app varsa onun adı, yoksa orijinal
             let dn: String = {
+                if ["local.wattwind.collector", "local.wattwind"].contains(pBundle ?? row.bundleId ?? "") {
+                    return "Wattwind"
+                }
                 if let p = pAppPath {
                     return ((p as NSString).lastPathComponent as NSString).deletingPathExtension
                 }
@@ -163,6 +172,9 @@ enum AppGrouping {
     /// Kural: parent bir .app değilse VE exec path /System/, /usr/, /sbin/ vb. altındaysa → sistem.
     /// Ya da bundle_id com.apple.* ile başlıyor ve /Applications altında değilse → sistem.
     static func isSystemBucket(parentAppPath: String?, parentBundleId: String?, members: [TopRow]) -> Bool {
+        if parentBundleId == "local.wattwind.collector" || parentBundleId == "local.wattwind" {
+            return false // Show the monitor's own consumption alongside other apps.
+        }
         // Kullanıcı app'i: parent .app /Applications/ veya /System/Applications/ altında
         if let p = parentAppPath {
             if p.hasPrefix("/Applications/") || p.contains("/Applications/") && !p.hasPrefix("/System/Library/") {
@@ -196,10 +208,6 @@ enum AppGrouping {
         }
         // Bundle id com.apple.* ve dışarıda görünen bir .app değilse
         if let bid = parentBundleId, bid.hasPrefix("com.apple."), parentAppPath == nil {
-            return true
-        }
-        // BatTracker'ı kullanıcı kalabalığından çıkar — kendisi gösterilmesin (varsayılan)
-        if parentBundleId == "com.openmacbattery" || parentBundleId == "com.openmacbattery.gui" {
             return true
         }
         return false
