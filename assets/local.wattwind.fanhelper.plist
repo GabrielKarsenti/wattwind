@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key><string>local.wattwind.fanhelper</string>
+    <key>ProgramArguments</key>
+    <array><string>/Library/PrivilegedHelperTools/local.wattwind.fanhelper</string></array>
+    <key>Sockets</key>
+    <dict>
+        <key>Listener</key>
+        <dict>
+            <key>SockPathName</key><string>/var/run/local.wattwind.fanhelper.sock</string>
+            <key>SockPathMode</key><integer>438</integer>
+        </dict>
+    </dict>
+    <key>ThrottleInterval</key><integer>1</integer>
+    <key>ProcessType</key><string>Interactive</string>
+</dict>
+</plist>
