@@ -1,5 +1,5 @@
 import XCTest
-@testable import OpenMacBatteryCore
+@testable import WattwindCore
 
 final class SmokeTests: XCTestCase {
     func testListAllPids() {
@@ -16,8 +16,23 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(r.rusageVersion == 4 || r.rusageVersion == 6)
     }
 
+    func testProcessEnumerationIsNotTruncated() throws {
+        let ps = Process()
+        ps.executableURL = URL(fileURLWithPath: "/bin/ps")
+        ps.arguments = ["-axo", "pid="]
+        let pipe = Pipe()
+        ps.standardOutput = pipe
+        try ps.run()
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        ps.waitUntilExit()
+        let expected = String(decoding: data, as: UTF8.self).split(separator: "\n").count
+        let actual = ProcessInfoReader.listAllPids().count
+        // Allow ordinary process churn, but catch count-versus-byte truncation.
+        XCTAssertGreaterThan(actual, expected * 3 / 4)
+    }
+
     func testDatabaseRoundtrip() throws {
-        let tmp = NSTemporaryDirectory() + "battracker_test_\(getpid()).db"
+        let tmp = NSTemporaryDirectory() + "wattwind_test_\(getpid()).db"
         try? FileManager.default.removeItem(atPath: tmp)
         defer { try? FileManager.default.removeItem(atPath: tmp) }
 
@@ -35,6 +50,14 @@ final class SmokeTests: XCTestCase {
 
         let r = try Reporter(db: db).stats()
         XCTAssertGreaterThan(r.sampleCount, 0)
+
+        // The first reading only sets a starting point, so one row about the whole Mac.
+        let row = try db.prepare("SELECT COUNT(*), MAX(cpu), MAX(processes), MAX(LENGTH(top_memory)) FROM activity_samples;")
+        defer { row.finalize() }
+        XCTAssertTrue(row.step())
+        XCTAssertEqual(row.int64(0), 1)
+        XCTAssertGreaterThan(row.int64(2), 50)
+        XCTAssertGreaterThan(row.int64(3), 0)
     }
 
     func testPowerSourceReadsWithoutCrashing() {
