@@ -1,14 +1,22 @@
 import SwiftUI
 import AppKit
-import OpenMacBatteryCore
+import WattwindCore
 
 struct SettingsView: View {
-    @State private var daemonRunning: Bool = DaemonInstaller.isRunning()
+    @EnvironmentObject var model: AppModel
+    // The window's view is made again on every update, so the slow check waits until it is on screen.
+    @State private var daemonRunning: Bool = DaemonInstaller.isInstalled
     @State private var working: Bool = false
     @State private var message: LocalizedStringKey? = nil
 
     var body: some View {
         Form {
+            BatterySaverSettings(controller: model.batterySaver)
+            Section("Efficient monitoring") {
+                Text("Close analytics to reduce background work. Live app rankings refresh every 15 seconds while visible; the menu bar refreshes every minute and when charging changes.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Section {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -58,7 +66,7 @@ struct SettingsView: View {
                     Text("To convert to real joules, run a one-time 5-minute comparison against Apple's powermetrics. Requires sudo, run from Terminal:")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("openmacbattery calibrate --duration 300")
+                    Text("wattwind calibrate --duration 300")
                         .font(.system(.caption, design: .monospaced))
                         .padding(6)
                         .background(RoundedRectangle(cornerRadius: 4).fill(.background.tertiary))
@@ -84,8 +92,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 480)
-        .onAppear { daemonRunning = DaemonInstaller.isRunning() }
+        .frame(width: 550, height: 650)
+        .task { daemonRunning = await Task.detached { DaemonInstaller.isRunning() }.value }
     }
 
     private func toggleDaemon(_ enable: Bool) {
