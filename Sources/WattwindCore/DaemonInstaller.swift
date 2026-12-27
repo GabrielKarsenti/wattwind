@@ -2,17 +2,17 @@ import Foundation
 
 /// LaunchAgent kurulum/kaldırma logic'i. Hem CLI hem GUI bunu kullanıyor.
 public enum DaemonInstaller {
-    public static let label = "com.openmacbattery"
+    public static let label = "local.wattwind.collector"
 
     public static var plistPath: String {
         "\(NSHomeDirectory())/Library/LaunchAgents/\(label).plist"
     }
 
     public static var logPath: String {
-        "\(NSHomeDirectory())/Library/Logs/openmacbattery.log"
+        "\(NSHomeDirectory())/Library/Logs/wattwind.log"
     }
     public static var errorLogPath: String {
-        "\(NSHomeDirectory())/Library/Logs/openmacbattery.error.log"
+        "\(NSHomeDirectory())/Library/Logs/wattwind.error.log"
     }
 
     public enum InstallError: Error, CustomStringConvertible {
@@ -43,24 +43,8 @@ public enum DaemonInstaller {
         return first
     }
 
-    /// Eski "BatTracker" sürümü kuruluysa söküp sil — sessizce migration.
-    public static func cleanupLegacy() {
-        let legacyLabels = ["com.murat.battracker", "com.murat.battracker.gui"]
-        let uid = getuid()
-        for label in legacyLabels {
-            let plist = "\(NSHomeDirectory())/Library/LaunchAgents/\(label).plist"
-            if FileManager.default.fileExists(atPath: plist) {
-                _ = launchctl(["bootout", "gui/\(uid)", plist])
-                try? FileManager.default.removeItem(atPath: plist)
-                FileHandle.standardError.write(Data(
-                    "Removed legacy LaunchAgent: \(plist)\n".utf8))
-            }
-        }
-    }
-
-    /// Plist'i yaz, launchctl bootstrap ile yükle. binaryPath: 'openmacbattery' CLI binary'si.
+    /// Plist'i yaz, launchctl bootstrap ile yükle. binaryPath: 'wattwind' CLI binary'si.
     public static func install(binaryPath: String) throws {
-        cleanupLegacy()
         guard FileManager.default.fileExists(atPath: binaryPath) else {
             throw InstallError.binaryNotFound(binaryPath)
         }
@@ -82,9 +66,8 @@ public enum DaemonInstaller {
             "ThrottleInterval": 30,
             "StandardOutPath": logPath,
             "StandardErrorPath": errorLogPath,
-            "ProcessType": "Background",
-            "LowPriorityIO": true,
-            "Nice": 10
+            // At background priority macOS starves the collector exactly when the Mac is overloaded.
+            "ProcessType": "Interactive"
         ]
         do {
             let data = try PropertyListSerialization.data(
