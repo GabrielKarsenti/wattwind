@@ -1,6 +1,6 @@
 import ArgumentParser
 import Foundation
-import OpenMacBatteryCore
+import WattwindCore
 
 struct StatsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -23,7 +23,7 @@ struct StatsCommand: ParsableCommand {
         if let f = s.calibrationFactor {
             print("Calibration: factor = \(f) J/raw")
         } else {
-            print("Calibration: NOT calibrated — `openmacbattery calibrate` ile faktör çıkar")
+            print("Calibration: NOT calibrated — `wattwind calibrate` ile faktör çıkar")
         }
     }
 }

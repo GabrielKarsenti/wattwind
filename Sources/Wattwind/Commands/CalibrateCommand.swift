@@ -1,6 +1,6 @@
 import ArgumentParser
 import Foundation
-import OpenMacBatteryCore
+import WattwindCore
 
 struct CalibrateCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -27,7 +27,7 @@ struct CalibrateCommand: ParsableCommand {
                     print("Calibrated at:  \(when)")
                 }
             } else {
-                print("Not calibrated. Run: openmacbattery calibrate --duration 300")
+                print("Not calibrated. Run: wattwind calibrate --duration 300")
             }
             return
         }

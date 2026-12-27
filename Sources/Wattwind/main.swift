@@ -1,10 +1,10 @@
 import ArgumentParser
 import Foundation
-import OpenMacBatteryCore
+import WattwindCore
 
-struct OpenMacBatteryCLI: ParsableCommand {
+struct WattwindCLI: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "openmacbattery",
+        commandName: "wattwind",
         abstract: "macOS per-app battery & energy tracker",
         subcommands: [
             DaemonCommand.self,
@@ -15,7 +15,8 @@ struct OpenMacBatteryCLI: ParsableCommand {
             ExportCommand.self,
             StatsCommand.self,
             PruneCommand.self,
-            CalibrateCommand.self
+            CalibrateCommand.self,
+            ActivityCommand.self
         ]
     )
 }
@@ -40,7 +41,9 @@ enum DurationParser {
 }
 
 func openDatabase() throws -> Database {
+    // WATTWIND_DATA points a test at its own file.
+    if let path = ProcessInfo.processInfo.environment["WATTWIND_DATA"], !path.isEmpty { return try Database(path: path) }
     return try Database(path: Database.defaultPath())
 }
 
-OpenMacBatteryCLI.main()
+WattwindCLI.main()

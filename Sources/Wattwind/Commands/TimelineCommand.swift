@@ -1,6 +1,6 @@
 import ArgumentParser
 import Foundation
-import OpenMacBatteryCore
+import WattwindCore
 
 struct TimelineCommand: ParsableCommand {
     static let configuration = CommandConfiguration(

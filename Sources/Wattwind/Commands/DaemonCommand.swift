@@ -1,6 +1,6 @@
 import ArgumentParser
 import Foundation
-import OpenMacBatteryCore
+import WattwindCore
 
 struct DaemonCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
@@ -19,12 +19,21 @@ struct DaemonCommand: ParsableCommand {
 
         func run() throws {
             let db = try openDatabase()
-            var cfg = SamplerConfig.default
-            cfg.interval = interval
-            let sampler = Sampler(db: db, config: cfg)
+            // Two collectors on the same data would count everything twice. A replaced one can take a moment to stop.
+            let lock = open(db.path + ".lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
+            var waited = 0
+            while lock < 0 || flock(lock, LOCK_EX | LOCK_NB) != 0 {
+                guard lock >= 0, waited < 20 else {
+                    FileHandle.standardError.write(Data("wattwind daemon: already running for \(db.path)\n".utf8))
+                    throw ExitCode(1)
+                }
+                waited += 1
+                sleep(1)
+            }
+            let sampler = Sampler(db: db, interval: interval)
             let watcher = SleepWatcher()
 
-            FileHandle.standardError.write(Data("openmacbattery daemon: starting (interval=\(interval)s)\n".utf8))
+            FileHandle.standardError.write(Data("wattwind daemon: starting (interval=\(interval)s)\n".utf8))
 
             watcher.start { event in
                 let ts = Int64(Date().timeIntervalSince1970)
@@ -43,7 +52,7 @@ struct DaemonCommand: ParsableCommand {
 
             // Saatlik aggregate roll-up + günlük prune
             let aggregator = Aggregator(db: db)
-            let maintQueue = DispatchQueue(label: "openmacbattery.maint", qos: .utility)
+            let maintQueue = DispatchQueue(label: "wattwind.maint", qos: .utility)
             let maint = DispatchSource.makeTimerSource(queue: maintQueue)
             maint.schedule(deadline: .now() + 3600, repeating: 3600, leeway: .seconds(60))
             maint.setEventHandler {
@@ -64,6 +73,9 @@ struct DaemonCommand: ParsableCommand {
                     if let s = try? db.prepare("DELETE FROM hourly_aggregates WHERE hour_epoch < ?;") {
                         try? s.bind(1, hourlyCutoff); _ = s.step(); s.finalize()
                     }
+                    if let s = try? db.prepare("DELETE FROM display_power_samples WHERE timestamp < ?;") {
+                        try? s.bind(1, now - 30 * 86400); _ = s.step(); s.finalize()
+                    }
                     _ = try? db.exec("PRAGMA incremental_vacuum;")
                 }
             }
@@ -79,8 +91,8 @@ struct DaemonCommand: ParsableCommand {
             commandName: "install",
             abstract: "Install user LaunchAgent (no sudo required)"
         )
-        @Option(name: .long, help: "Path to openmacbattery binary")
-        var binary: String = "/opt/homebrew/bin/openmacbattery"
+        @Option(name: .long, help: "Path to the wattwind command. This one, unless you name another")
+        var binary: String = Bundle.main.executablePath ?? "/opt/homebrew/bin/wattwind"
 
         func run() throws {
             do {
@@ -133,7 +145,7 @@ struct DaemonCommand: ParsableCommand {
 
             // launchctl print
             let uid = getuid()
-            let label = "com.openmacbattery"
+            let label = "local.wattwind.collector"
             print("\nlaunchctl print gui/\(uid)/\(label):")
             _ = runShell(["/bin/launchctl", "print", "gui/\(uid)/\(label)"], passThrough: true)
         }
