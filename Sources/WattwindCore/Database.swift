@@ -20,30 +20,12 @@ public enum DatabaseError: Error, CustomStringConvertible {
 public final class Database {
     private var handle: OpaquePointer?
     public let path: String
+    public let isReadOnly: Bool
 
     public static func defaultPath() -> String {
         let home = NSHomeDirectory()
-        let newDir = "\(home)/Library/Application Support/OpenMacBattery"
-        let oldDir = "\(home)/Library/Application Support/BatteryTracker"
+        let newDir = "\(home)/Library/Application Support/Wattwind"
         let fm = FileManager.default
-
-        // Migration: BatTracker → OpenMacBattery rename'inden sonraki ilk açılış.
-        // Eski klasörde data.db varsa ve yeni klasör boşsa, sessizce kopyala.
-        if !fm.fileExists(atPath: newDir + "/data.db"),
-           fm.fileExists(atPath: oldDir + "/data.db") {
-            try? fm.createDirectory(atPath: newDir, withIntermediateDirectories: true,
-                                    attributes: [.posixPermissions: 0o700])
-            for name in ["data.db", "data.db-wal", "data.db-shm"] {
-                let src = "\(oldDir)/\(name)"
-                let dst = "\(newDir)/\(name)"
-                if fm.fileExists(atPath: src), !fm.fileExists(atPath: dst) {
-                    try? fm.copyItem(atPath: src, toPath: dst)
-                }
-            }
-            FileHandle.standardError.write(Data(
-                "Migrated existing data from \(oldDir) to \(newDir)\n".utf8))
-        }
-
         try? fm.createDirectory(
             atPath: newDir,
             withIntermediateDirectories: true,
@@ -53,10 +35,11 @@ public final class Database {
         return "\(newDir)/data.db"
     }
 
-    public init(path: String) throws {
+    public init(path: String, readOnly: Bool = false) throws {
         self.path = path
+        self.isReadOnly = readOnly
         var h: OpaquePointer?
-        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX
+        let flags = readOnly ? (SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX) : (SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX)
         let rc = sqlite3_open_v2(path, &h, flags, nil)
         guard rc == SQLITE_OK, let h else {
             let msg = h.flatMap { String(cString: sqlite3_errmsg($0)) } ?? "unknown"
@@ -64,6 +47,25 @@ public final class Database {
             throw DatabaseError.open(msg)
         }
         self.handle = h
+        try exec("PRAGMA busy_timeout=2500;")
+        if readOnly {
+            if sqlite3_exec(h, "SELECT 1 FROM sqlite_schema LIMIT 1", nil, nil, nil) == SQLITE_CANTOPEN {
+                // While nothing else has it open, a WAL database has no side files, and a read-only connection can't create them.
+                // So open it for writing, never creating it, and refuse every change.
+                sqlite3_close_v2(h)
+                self.handle = nil
+                var again: OpaquePointer?
+                guard sqlite3_open_v2(path, &again, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK, let again else {
+                    sqlite3_close(again)
+                    throw DatabaseError.open("couldn't open the history")
+                }
+                self.handle = again
+                try exec("PRAGMA busy_timeout=2500; PRAGMA query_only=ON;")
+            }
+            // Sort in memory. Otherwise every refresh writes temporary files to the disk.
+            try exec("PRAGMA temp_store=MEMORY;")
+            return
+        }
         try exec("PRAGMA journal_mode=WAL;")
         try exec("PRAGMA synchronous=NORMAL;")
         try exec("PRAGMA busy_timeout=5000;")
@@ -83,6 +85,12 @@ public final class Database {
         if let h = handle {
             sqlite3_close_v2(h)
         }
+    }
+
+    /// For the C part of the collector, which saves its own rows through this connection.
+    func withHandle<T>(_ body: (OpaquePointer) throws -> T) throws -> T {
+        guard let handle else { throw DatabaseError.open("closed") }
+        return try body(handle)
     }
 
     @discardableResult
@@ -127,6 +135,7 @@ public final class Database {
     }
 
     public func setMeta(key: String, value: String) throws {
+        guard !isReadOnly else { throw DatabaseError.step("Cannot write metadata through a read-only connection") }
         let s = try prepare("INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value;")
         defer { s.finalize() }
         try s.bind(1, key)
@@ -135,10 +144,63 @@ public final class Database {
     }
 
     private func migrate() throws {
+        try transaction {
         let v = Int(meta(key: "schema_version") ?? "0") ?? 0
         if v < 1 {
             try exec(Schema.v1)
             try setMeta(key: "schema_version", value: "1")
+        }
+        if v < 2 {
+            try exec("""
+                CREATE TABLE IF NOT EXISTS display_power_samples (
+                    timestamp INTEGER PRIMARY KEY,
+                    brightness_percent REAL,
+                    battery_watts REAL,
+                    on_battery INTEGER NOT NULL,
+                    battery_percent INTEGER,
+                    display_awake INTEGER NOT NULL,
+                    display_count INTEGER NOT NULL,
+                    cpu_percent REAL,
+                    uptime_seconds REAL NOT NULL
+                );
+                """)
+            try setMeta(key: "schema_version", value: "2")
+        }
+        if v < 3 {
+            try exec("ALTER TABLE display_power_samples ADD COLUMN vivid_running INTEGER;")
+            try setMeta(key: "schema_version", value: "3")
+        }
+        if v < 4 {
+            try exec("ALTER TABLE display_power_samples ADD COLUMN extended_brightness_percent REAL;")
+            try setMeta(key: "schema_version", value: "4")
+        }
+        if v < 5 {
+            // One row a minute about the whole Mac. NULL means there was no reading. The last six columns
+            // list the apps that used the most, as "name=number;name=number".
+            try exec("""
+                CREATE TABLE IF NOT EXISTS activity_samples (
+                    timestamp INTEGER PRIMARY KEY,
+                    load1 REAL, load5 REAL, load15 REAL, cpu REAL, memory_free INTEGER,
+                    swap_mb REAL, compressed_mb REAL, disk_free_gb REAL,
+                    claude_sessions INTEGER, simulators INTEGER, builds INTEGER,
+                    gpu REAL, gpu_memory_mb REAL, watts REAL, gpu_watts REAL,
+                    cpu_temp REAL, cpu_hottest REAL, gpu_temp REAL, ssd_temp REAL, battery_temp REAL,
+                    fan_rpm REAL, heat INTEGER, net_in REAL, net_out REAL, disk_read REAL, disk_write REAL,
+                    swap_in REAL, swap_out REAL, fast_cores REAL, efficiency_cores REAL,
+                    battery_percent INTEGER, plugged_in INTEGER,
+                    app_memory_mb REAL, wired_mb REAL, cached_mb REAL, processes INTEGER,
+                    top_memory TEXT, top_cpu TEXT, top_gpu TEXT, top_disk TEXT, top_power TEXT, top_network TEXT
+                );
+                """)
+            try setMeta(key: "schema_version", value: "5")
+        }
+        if v < 6 {
+            // fan_rpm is the faster fan. These are each fan, and 1 when a program sets the speed instead of macOS.
+            for column in ["fan1_rpm REAL", "fan2_rpm REAL", "fans_set INTEGER"] {
+                try exec("ALTER TABLE activity_samples ADD COLUMN \(column);")
+            }
+            try setMeta(key: "schema_version", value: "6")
+        }
         }
     }
 }
