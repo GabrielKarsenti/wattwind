@@ -1,5 +1,5 @@
 import SwiftUI
-import OpenMacBatteryCore
+import WattwindCore
 
 /// Apple → Battery Details… and toolbar button popover.
 struct BatteryDetailsView: View {
@@ -26,26 +26,7 @@ struct BatteryDetailsView: View {
             Divider()
 
             if let s = snap {
-                VStack(spacing: 0) {
-                    row("Full Charge Capacity", "\(formatThousands(s.maxCapacity_mAh)) mAh")
-                    row("Design Capacity", "\(formatThousands(s.designCapacity_mAh)) mAh")
-                    row("Health", "\(s.healthPercent)%\(healthSuffix(s))")
-                    row("Charge Cycles", "\(s.cycleCount)")
-                    row("Manufacture Date", "—")
-                        .help("Apple Silicon Macs don't expose this in a parseable format")
-                    row("Battery Temperature", String(format: "%.1f °C", s.temperatureC))
-                    row("Voltage", String(format: "%.2f V", Double(s.voltage_mV)/1000))
-                    row(dischargeLabel(s), dischargeValue(s))
-                    row("Full at", String(format: "%.1f Wh", s.fullWh))
-                    row("Energy now", String(format: "%.1f Wh", s.remainingWh))
-                    row("Low Power Mode", s.lowPowerModeEnabled ? "Enabled" : "Disabled")
-                    if let m = s.macOsTimeRemainingMin {
-                        row("macOS estimate", formatMinutes(m))
-                    }
-                    if let serial = s.serial {
-                        row("Serial", serial, monospaced: true)
-                    }
-                }
+                BatteryDetailRows(snapshot: s).padding(.horizontal, 16)
             } else {
                 Text("Could not read battery information.")
                     .padding(16).foregroundStyle(.secondary)
@@ -65,27 +46,60 @@ struct BatteryDetailsView: View {
         .background(.background)
     }
 
-    @ViewBuilder
-    private func row(_ key: LocalizedStringKey, _ value: String, monospaced: Bool = false) -> some View {
-        HStack {
-            Text(key)
-                .font(.system(size: 13))
-                .foregroundStyle(.primary)
-            Spacer(minLength: 24)
-            Text(value)
-                .font(.system(size: 13, weight: .medium, design: monospaced ? .monospaced : .default))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 16).padding(.vertical, 6)
-    }
-
     private func percentColor(_ s: BatterySnapshot) -> Color {
         if s.isCharging { return .blue }
         if s.percent <= 10 { return .red }
         if s.percent <= 25 { return .orange }
         return .green
     }
+}
+
+/// The same facts for the window and the dropdown.
+struct BatteryDetailRows: View {
+    let snapshot: BatterySnapshot
+    var size: CGFloat = 13
+    var spacing: CGFloat = 6
+    var temperature: ((Double) -> String)?
+
+    var body: some View {
+        let s = snapshot
+        VStack(spacing: 0) {
+            row("Full Charge Capacity", "\(formatThousands(s.maxCapacity_mAh)) mAh")
+            row("Design Capacity", "\(formatThousands(s.designCapacity_mAh)) mAh")
+            row("Health", "\(s.healthPercent)%\(healthSuffix(s))")
+            row("Charge Cycles", "\(s.cycleCount)")
+            row("Manufacture Date", "—")
+                .help("Apple Silicon Macs don't expose this in a parseable format")
+            row("Battery Temperature", s.temperatureC.isFinite ? temperature?(s.temperatureC) ?? String(format: "%.1f °C", s.temperatureC) : "Unavailable")
+            row("Voltage", String(format: "%.2f V", Double(s.voltage_mV)/1000))
+            row(dischargeLabel(s), dischargeValue(s))
+            row("Full at", String(format: "%.1f Wh", s.fullWh))
+            row("Energy now", String(format: "%.1f Wh", s.remainingWh))
+            row("Low Power Mode", s.lowPowerModeEnabled ? "Enabled" : "Disabled")
+            if let m = s.macOsTimeRemainingMin {
+                row("macOS estimate", formatMinutes(m))
+            }
+            if let serial = s.serial {
+                row("Serial", serial, monospaced: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ key: LocalizedStringKey, _ value: String, monospaced: Bool = false) -> some View {
+        HStack {
+            Text(key)
+                .font(.system(size: size))
+                .foregroundStyle(.primary)
+            Spacer(minLength: 24)
+            Text(value)
+                .font(.system(size: size, weight: .medium, design: monospaced ? .monospaced : .default))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+        .padding(.vertical, spacing)
+    }
+
     private func healthSuffix(_ s: BatterySnapshot) -> String {
         if s.healthPercent >= 80 { return NSLocalizedString(" (good)", comment: "") }
         if s.healthPercent >= 60 { return NSLocalizedString(" (fair)", comment: "") }
