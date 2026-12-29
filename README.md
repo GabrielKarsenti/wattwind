@@ -1,191 +1,97 @@
-# OpenMacBattery
+# Wattwind
 
-**Open source per-app battery monitor for macOS.** Find out which app is draining your MacBook's battery — *looking back, not just right now*.
+Battery use by app, what the Mac is doing, and fan control, all in the menu bar. For macOS 14 and later.
 
-[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL%203.0-blue.svg)](LICENSE)
-[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-orange.svg)](#requirements)
-[![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-native-success.svg)](#requirements)
-[![Languages: 8](https://img.shields.io/badge/i18n-8%20languages-green.svg)](Sources/OpenMacBatteryApp/Resources)
-
-> Activity Monitor only knows the present moment. macOS's built-in Battery panel only shows the last 12 hours.
-> **OpenMacBattery remembers the past 30 days, per app.**
-
-![OpenMacBattery — main window with live wattage, hero card, app sidebar](docs/screenshot.png)
+Wattwind is a changed and extended version of [OpenMacBattery](https://github.com/MuratDugan/openmacbattery) by Murat Dugan. Gabriel Karsenti changed it in December 2026. The [list of changes](#changed-from-openmacbattery) is below. Both are free software under the [AGPL-3.0](LICENSE).
 
 ## What it does
 
-Asks the question: **"My battery dropped 40% between 02:00 and 08:00 — which app was responsible?"**
+**Battery.** Which app used how much of the battery, over the last hour up to the last 30 days. Also the time left, live watts, battery health, sleep, and what the display's brightness costs.
 
-- Samples every running process every 60 seconds via `proc_pid_rusage` (no sudo needed).
-- Stores per-app energy/CPU/wakeup deltas in a local SQLite database.
-- Shows live system wattage, per-app share, battery life estimate, sleep periods.
-- Right-click any app → quit / force-quit / show in Activity Monitor.
-- Compares current period vs previous (anomaly detection).
-- Available in 8 languages.
+**Activity.** Load, CPU (fast and efficiency cores), GPU, memory, swap, heat, fans, power, network and disk, once a minute for 90 days. It lists the apps using the most of each, and every time the Mac was overloaded.
 
-## About this project
+**Fans.** Automatic, full speed, a set speed or a speed that follows a temperature, for each fan or both together. Speeds can be saved as presets. The Fans page shows how long they ran, how fast, how hot the Mac was and which apps were using the most.
 
-I'm a MacBook user — not a professional software developer. I built OpenMacBattery because I wanted to answer a simple question macOS refuses to answer: *"My battery dropped 40% overnight — which app was responsible?"* Activity Monitor only knows the present moment, the built-in Battery panel only shows the last 12 hours, and the polished paid alternatives didn't quite fit what I needed.
+Everything can be done from the menu bar. The window is for looking at the history.
 
-So I built it for myself, **substantially with the help of AI coding assistants** — I want to be upfront about that. Every product decision, UX choice, and honest caveat in this README came from me; the AI did the heavy lifting on Swift, SwiftUI, IOKit, and SQLite. The result is real, working software that I run on my own MacBook every day.
+## Install
 
-I'm releasing it because once it worked for me, there was no reason to keep it private. If you're a Mac user who wants to know what's draining your battery — please use it. If you're a Swift / macOS developer who spots code that could be written better, or a native speaker who can improve one of the non-English translations, **please open an issue or pull request**. I'd much rather hear *"here's a better way to do X"* than discover it later in a crash report. That's the whole point of putting this out in public.
-
-— Murat Dugan
-
-## Privacy
-
-- **Zero network code.** No telemetry, no analytics, no cloud sync. Verify yourself: `grep -r "URLSession\|http\|socket" Sources/`.
-- Database lives at `~/Library/Application Support/OpenMacBattery/data.db` with 600 permissions (only you can read).
-- Logs at `~/Library/Logs/openmacbattery.log` also 600.
-
-## Requirements
-
-- macOS 14+ (Sonoma / Sequoia / later)
-- Apple Silicon (M-series) — Intel Macs work but `ri_billed_energy` may behave differently
-- For building from source: Xcode Command Line Tools (`xcode-select --install`)
-
-## Download
-
-**[⬇ Latest release (DMG)](https://github.com/MuratDugan/openmacbattery/releases/latest)**
-
-1. Download `OpenMacBattery-x.y.dmg`
-2. Open it, drag **OpenMacBattery** onto **Applications**
-3. Launch from Spotlight or Launchpad
-4. On first launch macOS may say *"unidentified developer"* — right-click the app → **Open** → **Open**. macOS remembers this.
-5. Click **Enable background tracking** in the welcome sheet
-
-Done. Data starts accumulating within 1–2 minutes.
-
-## Build from source
-
-If you'd rather compile yourself:
+There is no download yet. To build it, install the Xcode Command Line Tools (`xcode-select --install`) and run this in the project's folder:
 
 ```bash
-git clone https://github.com/MuratDugan/openmacbattery.git
-cd openmacbattery
-./scripts/make-app.sh --install   # builds and installs to /Applications
-# or
-./scripts/make-dmg.sh              # produces build/OpenMacBattery-x.y.dmg
+./scripts/make-app.sh --install
 ```
 
-Requires Xcode Command Line Tools (`xcode-select --install`).
+It builds the app, puts it in Applications and opens it. Turn on background tracking when it asks. The first readings come within two minutes.
+
+The app isn't notarized by Apple. A copy built on another Mac has to be allowed once under System Settings, Privacy & Security.
 
 ## How it works
 
-Three pieces, one binary:
+| Part | What it does |
+| --- | --- |
+| Collector | A small program that runs in the background as you. Once a minute it reads everything in one pass and writes it to a database on this Mac. It keeps running when the window is closed. |
+| App | The menu bar and the window. It only reads the database, apart from the live numbers it shows while it is open. |
+| Fan helper | Fan speeds can only be changed by an administrator, so a small helper does that. macOS asks for your password to install it. It is optional, and it only runs while a speed is being held. |
 
-1. **Sampler daemon** (`openmacbattery daemon run`) — runs in background via user LaunchAgent. Every 60 seconds, calls `proc_pid_rusage(RUSAGE_INFO_V6)` for every accessible process and writes deltas to SQLite. Self-throttles to 120s if a sample tick exceeds 500 ms (with hysteresis to recover when fast).
-2. **GUI** (SwiftUI) — reads the same SQLite database read-only. Live wattage from `AppleSmartBattery` IORegistry entry. App icons from `NSWorkspace`.
-3. **CLI query commands** — `openmacbattery top`, `app`, `timeline`, `export`, `stats`, `prune`, `calibrate`.
+The fan helper takes orders only from the person logged in. It keeps every speed within the fan's own limits, runs the fans at full speed when the processor averages 95 °C, and gives them back to macOS when Wattwind quits or stops answering.
 
-The SQLite database uses WAL mode + `auto_vacuum=INCREMENTAL`. Hourly aggregates are rolled up automatically; raw samples older than 7 days and aggregates older than 180 days are pruned daily at ~03:00.
+## Privacy
 
-## Honest caveats
+- Nothing leaves the Mac. The one connection in the code is a local socket between the app and the fan helper.
+- The database is `~/Library/Application Support/Wattwind/data.db`. Only you can read it. It records which apps ran and when, so don't share it.
+- Wattwind records each program's name, where it is on the disk, and its numbers. It doesn't record window titles, documents or what you type.
 
-- **`ri_billed_energy` is not documented to be joules.** It's an Apple internal counter; we expose the raw value and apply an empirical calibration if you run `openmacbattery calibrate --duration 300` (5-minute comparison against `powermetrics`, requires `sudo`). Without calibration the UI uses percentages and level badges (relative comparisons are always correct).
-- **System daemons may be invisible.** `proc_pid_rusage` returns `EPERM` for processes you don't own (kernel_task, WindowServer, root daemons). On a single-user Mac, the gap is small.
-- **Sub-60 s processes are missed** — if a process lives less than one sample interval, it never appears.
-- **Self-consumption: ~1-2 J/hour.** Verified empirically — well under the 20 J/hour design target.
+## How long readings are kept
 
-## CLI usage
+| Readings | Kept |
+| --- | --- |
+| Battery use by app, every minute | 7 days |
+| Battery use by app, every hour | 180 days |
+| Activity, every minute | 90 days |
 
-```bash
-# Top consumers in a window
-openmacbattery top --since 24h
-openmacbattery top --since 7d --on-battery
+## In Terminal
 
-# Per-app timeline
-openmacbattery app Slack --since 7d
-openmacbattery timeline --top 5 --since 24h
-
-# Export
-openmacbattery export --format csv --since 30d > out.csv
-openmacbattery export --format json --app Slack
-
-# Maintenance
-openmacbattery stats
-openmacbattery prune
-openmacbattery daemon status
-```
-
-## Languages
-
-UI is localized in **8 languages**. Native-speaker reviews welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-| Code | Language |
-|------|----------|
-| en | English |
-| tr | Türkçe |
-| zh-Hans | 简体中文 |
-| es | Español |
-| de | Deutsch |
-| fr | Français |
-| ja | 日本語 |
-| pt-BR | Português (Brasil) |
-
-The app picks up your system language automatically. Switch manually via **Apple menu → Language**.
-
-## Uninstall
+The command is inside the app, at `/Applications/Wattwind.app/Contents/Resources/wattwind`.
 
 ```bash
-# Stop and remove the LaunchAgent
-openmacbattery daemon uninstall
-
-# Remove the .app
-rm -rf /Applications/OpenMacBattery.app
-
-# Remove the database (loses your history!)
-rm -rf "$HOME/Library/Application Support/OpenMacBattery"
-rm -f "$HOME/Library/Logs/openmacbattery.log" \
-      "$HOME/Library/Logs/openmacbattery.error.log"
+wattwind top --since 24h            # apps that used the most
+wattwind app Safari --since 7d      # one app over time
+wattwind export --format csv --since 30d > battery.csv
+wattwind stats                      # how much is recorded
+wattwind daemon status              # is the collector running
+wattwind activity log ~/Notes/Mac   # also write the activity as Markdown pages, every 5 minutes
+wattwind activity log --off
 ```
 
-## Troubleshooting
+## Limits
 
-| Problem | Fix |
-|---------|-----|
-| **"App can't be opened, unidentified developer"** on first launch | Right-click the `.app` → **Open** → **Open**. macOS remembers this for next time. Standard for ad-hoc signed apps. |
-| **Sidebar empty after install** | Daemon needs ≥ 2 minutes to compute the first deltas. Check with `openmacbattery daemon status`. |
-| **No data accumulating** | Open **Settings** in the app and confirm *Background tracking* is **On**. If off, toggle it. |
-| **GUI looks stale** | Click the refresh-ring in the toolbar (top right) or press ⌘R. Live wattage updates every 15 s; full reload every 60 s. |
-| **Energy values look strange** | They are uncalibrated by default. Run `openmacbattery calibrate --duration 300` (requires `sudo`) for joule estimates. Without calibration, percentages still rank correctly. |
-| **Can't quit a system service from the right-click menu** | By design — system services (root-owned, sandboxed Apple daemons) can't be terminated by user-level processes. Use Activity Monitor with admin privileges if you really need to. |
-| **Reset everything** | `openmacbattery reset --confirm` deletes the database and starts fresh. |
+- Battery use by app is an estimate. Apple doesn't document the energy counter it comes from, so trust the order and the shares more than the exact numbers.
+- An app that runs for less than a minute can be missed.
+- Some of what belongs to macOS can't be read without administrator rights.
+- Fan control was written for Apple silicon and has been tried on one Mac, a 16-inch MacBook Pro with an M1 Max.
+- Temperatures, GPU, power and heat depend on what the Mac reports. A dash means there was no reading.
 
-Logs:
-- `~/Library/Logs/openmacbattery.log` — sampler heartbeat
-- `~/Library/Logs/openmacbattery.error.log` — errors and lifecycle events
+## Remove it
 
-When opening an issue, attach the **error log** (not the main log) and your macOS version (`sw_vers`).
+Turn off fan control in the menu bar first, under Options. Then:
 
-## Disclaimer
+```bash
+/Applications/Wattwind.app/Contents/Resources/wattwind daemon uninstall
+```
 
-OpenMacBattery is provided **"as is", with no warranty of any kind**, express or implied. The author is not liable for any damage, data loss, or system issues arising from use of this software. Use at your own risk.
+Move Wattwind to the Trash. To delete the history too, delete `~/Library/Application Support/Wattwind`.
 
-A few specific things to know before installing:
+## Changed from OpenMacBattery
 
-- **The .app is ad-hoc signed**, not notarized by Apple. On first launch macOS will warn you ("unidentified developer"); right-click → Open → Open to bypass. This is normal for indie open-source apps.
-- The installer adds a **user-level LaunchAgent** at `~/Library/LaunchAgents/com.openmacbattery.plist` so the sampler runs in the background. No `sudo` is required and no system-level changes are made — you can remove it any time with `openmacbattery daemon uninstall`.
-- The **force-quit** feature uses `NSRunningApplication.forceTerminate()`. Like Activity Monitor's Force Quit, it can cause unsaved-changes loss in target apps. A confirmation dialog is shown for that reason.
-- **Energy values are estimates**, not authoritative measurements. Apple's `ri_billed_energy` counter is undocumented; we apply optional empirical calibration but expect ±10–20 % error. Use the percentages and rankings, not absolute joule numbers, for decisions.
-- The database (`~/Library/Application Support/OpenMacBattery/data.db`) contains a record of which apps you ran and when — **don't share it publicly** without redacting. Logs (`~/Library/Logs/openmacbattery.log`) are similar.
-- This is a **personal project**, not a commercial product. Issues and pull requests are welcome but there's no SLA or guaranteed response time.
-
-If something goes wrong, see [Troubleshooting](#troubleshooting) below or open an issue with your `~/Library/Logs/openmacbattery.error.log`.
+- A new name, app identifier and data folder, so both can be installed side by side
+- Fan control and temperatures
+- Activity for the whole Mac, measured by the same collector in the same pass
+- A new menu bar panel that holds every control
+- Dimming the display on battery, and what brightness costs
+- A slider for macOS's own charge limit, from 80 to 100%
+- One background collector that runs once a minute on the minute
 
 ## License
 
-[AGPL-3.0](LICENSE) — open source for personal, educational, and free-software use. Commercial vendors who modify and redistribute (or run as a SaaS service) must release their changes under the same license. This is intentional — see the [project philosophy](#why-agpl-30).
-
-### Why AGPL-3.0?
-
-OpenMacBattery exists because Apple's tools cost ~$0 to write and macOS has plenty of paid utilities for similar work. The license is designed to keep this tool **freely available to humans** while making it **uneconomic for closed-source vendors** to adopt and resell. If you build commercial software on top, the AGPL forces you to open your modifications — most vendors then choose not to use it. This is by design.
-
-## Acknowledgments
-
-Inspired by [Stats](https://github.com/exelban/stats), [htop](https://htop.dev/), and Apple's `darwintests/proc_info`. Built with Swift, SwiftUI, and Charts framework.
-
-## Status
-
-**v0.1 — early preview.** The data layer, daemon, GUI, and i18n are functional. Needs more testing on diverse Mac configurations and native-speaker review of translations.
+[AGPL-3.0](LICENSE). You can use, change and share it. If you share a changed version, share its source under the same license and keep the credits. It comes with no warranty.
