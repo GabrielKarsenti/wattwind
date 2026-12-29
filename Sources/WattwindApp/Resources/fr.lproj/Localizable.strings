@@ -7,9 +7,9 @@
 
 "Last hour" = "Dernière heure";
 "Last 6 hours" = "Dernières 6 heures";
-"Today" = "Aujourd'hui";
-"This week" = "Cette semaine";
-"This month" = "Ce mois-ci";
+"Last 24 hours" = "Dernières 24 heures";
+"Last 7 days" = "7 derniers jours";
+"Last 30 days" = "30 derniers jours";
 
 "Range" = "Plage";
 "On battery only" = "Sur batterie uniquement";
@@ -20,7 +20,7 @@
 
 "%lld apps" = "%lld apps";
 "Collecting data" = "Collecte des données";
-"OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "OpenMacBattery surveille vos apps en arrière-plan. Les premières mesures arriveront dans 1 à 2 minutes.";
+"Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "Wattwind surveille vos apps en arrière-plan. Les premières mesures arriveront dans 1 à 2 minutes.";
 "%lld samples so far" = "%lld échantillons jusqu'ici";
 "Last sample %@" = "Dernier échantillon %@";
 "No measurements yet" = "Pas encore de mesures";
@@ -119,8 +119,8 @@
 " (fair)" = " (correct)";
 " (poor)" = " (faible)";
 
-"OpenMacBattery Help" = "Aide de OpenMacBattery";
-"About OpenMacBattery" = "À propos de OpenMacBattery";
+"Wattwind Help" = "Aide de Wattwind";
+"About Wattwind" = "À propos de Wattwind";
 "Battery Details…" = "Détails de la batterie…";
 "Refresh" = "Actualiser";
 
@@ -137,7 +137,7 @@
 "Remove background tracking entirely" = "Supprimer complètement le suivi";
 "Advanced" = "Avancé";
 
-"Welcome to OpenMacBattery" = "Bienvenue dans OpenMacBattery";
+"Welcome to Wattwind" = "Bienvenue dans Wattwind";
 "Checks every running app on your Mac once per minute." = "Vérifie chaque app en cours sur votre Mac une fois par minute.";
 "Tells you which app drained your battery — looking back, not just now." = "Vous indique quelle app a vidé votre batterie — passé compris, pas seulement maintenant.";
 "Your data stays on this Mac. Nothing is sent over the network." = "Vos données restent sur ce Mac. Rien n'est envoyé sur le réseau.";
@@ -155,6 +155,6 @@
 "Language" = "Langue";
 "Use system language" = "Utiliser la langue du système";
 "Restart to change language" = "Redémarrer pour changer de langue";
-"OpenMacBattery needs to restart for the new language to take effect." = "OpenMacBattery doit redémarrer pour que la nouvelle langue prenne effet.";
+"Wattwind needs to restart for the new language to take effect." = "Wattwind doit redémarrer pour que la nouvelle langue prenne effet.";
 "Restart Now" = "Redémarrer";
 "Later" = "Plus tard";

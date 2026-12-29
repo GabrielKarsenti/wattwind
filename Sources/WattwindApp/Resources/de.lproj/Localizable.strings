@@ -9,9 +9,9 @@
 /* Time ranges */
 "Last hour" = "Letzte Stunde";
 "Last 6 hours" = "Letzte 6 Stunden";
-"Today" = "Heute";
-"This week" = "Diese Woche";
-"This month" = "Diesen Monat";
+"Last 24 hours" = "Letzte 24 Stunden";
+"Last 7 days" = "Letzte 7 Tage";
+"Last 30 days" = "Letzte 30 Tage";
 
 /* Toolbar */
 "Range" = "Zeitraum";
@@ -24,7 +24,7 @@
 /* Sidebar */
 "%lld apps" = "%lld Apps";
 "Collecting data" = "Sammle Daten";
-"OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "OpenMacBattery überwacht deine Apps im Hintergrund. Erste Messwerte erscheinen in 1-2 Minuten.";
+"Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "Wattwind überwacht deine Apps im Hintergrund. Erste Messwerte erscheinen in 1-2 Minuten.";
 "%lld samples so far" = "Bisher %lld Messungen";
 "Last sample %@" = "Letzte Messung %@";
 "No measurements yet" = "Noch keine Messungen";
@@ -136,8 +136,8 @@
 " (poor)" = " (schwach)";
 
 /* About + Help */
-"OpenMacBattery Help" = "OpenMacBattery-Hilfe";
-"About OpenMacBattery" = "Über OpenMacBattery";
+"Wattwind Help" = "Wattwind-Hilfe";
+"About Wattwind" = "Über Wattwind";
 "Battery Details…" = "Akku-Details…";
 "Refresh" = "Aktualisieren";
 
@@ -156,7 +156,7 @@
 "Advanced" = "Erweitert";
 
 /* Onboarding */
-"Welcome to OpenMacBattery" = "Willkommen bei OpenMacBattery";
+"Welcome to Wattwind" = "Willkommen bei Wattwind";
 "Checks every running app on your Mac once per minute." = "Prüft jede App auf deinem Mac einmal pro Minute.";
 "Tells you which app drained your battery — looking back, not just now." = "Zeigt rückblickend, welche App deinen Akku entladen hat.";
 "Your data stays on this Mac. Nothing is sent over the network." = "Deine Daten bleiben auf diesem Mac. Nichts wird übers Netz gesendet.";
@@ -174,6 +174,6 @@
 "Language" = "Sprache";
 "Use system language" = "Systemsprache verwenden";
 "Restart to change language" = "Neustart zum Sprachwechsel";
-"OpenMacBattery needs to restart for the new language to take effect." = "OpenMacBattery muss neu gestartet werden, damit die neue Sprache wirkt.";
+"Wattwind needs to restart for the new language to take effect." = "Wattwind muss neu gestartet werden, damit die neue Sprache wirkt.";
 "Restart Now" = "Jetzt neustarten";
 "Later" = "Später";
