@@ -2,13 +2,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "openmacbattery",
+    name: "wattwind",
     defaultLocalization: "en",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "openmacbattery", targets: ["OpenMacBattery"]),
-        .executable(name: "openmacbattery-gui", targets: ["OpenMacBatteryApp"]),
-        .library(name: "OpenMacBatteryCore", targets: ["OpenMacBatteryCore"])
+        .executable(name: "wattwind", targets: ["Wattwind"]),
+        .executable(name: "wattwind-gui", targets: ["WattwindApp"]),
+        .executable(name: "wattwind-fan-helper", targets: ["WattwindFanHelper"]),
+        .library(name: "WattwindCore", targets: ["WattwindCore"])
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.3.0")
@@ -20,19 +21,44 @@ let package = Package(
             publicHeadersPath: "."
         ),
         .target(
-            name: "OpenMacBatteryCore",
-            dependencies: ["CProcInfo", "CSQLite"]
+            name: "CActivity",
+            linkerSettings: [
+                .linkedFramework("CoreFoundation"),
+                .linkedFramework("IOKit"),
+                .linkedLibrary("IOReport"),
+                .linkedLibrary("sqlite3")
+            ]
+        ),
+        .target(
+            name: "WattwindCore",
+            dependencies: ["CActivity", "CProcInfo", "CSQLite"]
         ),
         .executableTarget(
-            name: "OpenMacBattery",
+            name: "Wattwind",
             dependencies: [
-                "OpenMacBatteryCore",
+                "WattwindCore",
                 .product(name: "ArgumentParser", package: "swift-argument-parser")
             ]
         ),
+        .target(
+            name: "CFanHardware",
+            linkerSettings: [.linkedFramework("IOKit")]
+        ),
+        .target(
+            name: "FanKit",
+            dependencies: ["CFanHardware"]
+        ),
         .executableTarget(
-            name: "OpenMacBatteryApp",
-            dependencies: ["OpenMacBatteryCore"],
+            name: "WattwindFanHelper",
+            dependencies: ["FanKit", "CFanHardware"]
+        ),
+        .target(
+            name: "CChargeLimit",
+            linkerSettings: [.linkedFramework("Foundation")]
+        ),
+        .executableTarget(
+            name: "WattwindApp",
+            dependencies: ["WattwindCore", "FanKit", "CChargeLimit"],
             resources: [.process("Resources")],
             linkerSettings: [
                 .linkedFramework("AppKit"),
@@ -41,8 +67,8 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "OpenMacBatteryCoreTests",
-            dependencies: ["OpenMacBatteryCore"]
+            name: "WattwindCoreTests",
+            dependencies: ["WattwindCore"]
         )
     ]
 )
