@@ -1,20 +1,28 @@
 import SwiftUI
 import Charts
 import AppKit
-import OpenMacBatteryCore
+import WattwindCore
 
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        NavigationSplitView {
-            SidebarView()
-                .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 480)
-        } detail: {
-            DetailView()
+        Group {
+            if model.page == .activity {
+                ActivityView(fans: model.fans)
+            } else if model.page == .fans {
+                FanPage(fans: model.fans)
+            } else {
+                NavigationSplitView {
+                    SidebarView()
+                        .navigationSplitViewColumnWidth(min: 300, ideal: 340, max: 480)
+                } detail: {
+                    DetailView()
+                }
+            }
         }
         .toolbar { MainToolbar(model: model) }
-        .navigationTitle("OpenMacBattery")
+        .navigationTitle("Wattwind")
     }
 }
 
@@ -23,6 +31,14 @@ struct ContentView: View {
 struct MainToolbar: ToolbarContent {
     @ObservedObject var model: AppModel
     var body: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Picker("Page", selection: $model.page) {
+                Text("Battery").tag(AppModel.Page.battery)
+                Text("Activity").tag(AppModel.Page.activity)
+                if model.page == .fans || model.activity.now?[.fans] != nil { Text("Fans").tag(AppModel.Page.fans) }
+            }
+            .pickerStyle(.segmented)
+        }
         ToolbarItem(placement: .primaryAction) {
             Picker("Range", selection: $model.range) {
                 ForEach(TimeRange.allCases, id: \.self) { r in
@@ -31,32 +47,34 @@ struct MainToolbar: ToolbarContent {
             }
             .pickerStyle(.menu)
         }
-        ToolbarItem(placement: .primaryAction) {
-            Toggle(isOn: $model.onBattery) {
-                Label(model.onBattery ? "On battery only" : "All measurements",
-                      systemImage: model.onBattery ? "battery.75percent" : "powerplug")
-                    .labelStyle(.titleAndIcon)
-            }
-            .toggleStyle(.button)
-            .help(model.onBattery
-                  ? "Showing measurements taken while on battery — click to include all"
-                  : "Showing all measurements — click to filter to battery only")
-        }
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Toggle("Show system services", isOn: $model.showSystem)
-                Divider()
-                Button("Settings…") {
-                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        if model.page == .battery {
+            ToolbarItem(placement: .primaryAction) {
+                Toggle(isOn: $model.onBattery) {
+                    Label(model.onBattery ? "On battery only" : "All measurements",
+                          systemImage: model.onBattery ? "battery.75percent" : "powerplug")
+                        .labelStyle(.titleAndIcon)
                 }
-                .keyboardShortcut(",", modifiers: .command)
-            } label: {
-                Image(systemName: "slider.horizontal.3")
+                .toggleStyle(.button)
+                .help(model.onBattery
+                      ? "Showing measurements taken while on battery — click to include all"
+                      : "Showing all measurements — click to filter to battery only")
             }
-            .help("Display options and settings")
-        }
-        ToolbarItem(placement: .primaryAction) {
-            BatteryDetailsToolbarButton(model: model)
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Toggle("Show system services", isOn: $model.showSystem)
+                    Divider()
+                    Button("Settings…") {
+                        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                    }
+                    .keyboardShortcut(",", modifiers: .command)
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .help("Display options and settings")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                BatteryDetailsToolbarButton(model: model)
+            }
         }
         ToolbarItem(placement: .primaryAction) {
             RefreshRingButton(model: model, cycleSec: 15)
@@ -71,11 +89,24 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
                 Text(String(format: NSLocalizedString("%lld apps", comment: ""), model.apps.count))
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text(model.range.displayName).font(.caption).foregroundStyle(.secondary)
+                }
+                HStack {
+                    Text("Estimated battery used").font(.caption2).foregroundStyle(.secondary)
+                    Spacer()
+                    Button { model.refreshAll() } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.bordered)
+                    .disabled(model.loading)
+                    .help("Refresh all readings (⌘R)")
+                }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
@@ -84,19 +115,21 @@ struct SidebarView: View {
             if model.apps.isEmpty {
                 EmptySidebar()
             } else {
-                List(selection: $model.selectedAppId) {
+                List(selection: $model.selectedAppIds) {
                     ForEach(model.apps) { app in
                         AppRowView(app: app,
-                                   percent: model.sharePercent(of: app),
+                                   percent: model.batteryPoints(of: app),
                                    sparkline: model.sparklines[app.id] ?? [],
                                    anomaly: model.anomalies[app.id])
                             .tag(app.id)
+                            .listRowInsets(EdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 10))
                     }
                 }
                 .listStyle(.inset)
             }
 
             Divider()
+            BatchQuitControls()
             StatsFooter()
         }
     }
@@ -110,7 +143,7 @@ struct EmptySidebar: View {
             Image(systemName: "hourglass").font(.system(size: 28)).foregroundStyle(.secondary)
             Text("Collecting data")
                 .font(.headline)
-            Text("OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes.")
+            Text("Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes.")
                 .font(.caption)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -190,6 +223,8 @@ struct AppRowView: View {
                     Text(app.displayName)
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(app.displayName)
                     if let an = anomaly {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
@@ -198,15 +233,10 @@ struct AppRowView: View {
                     }
                 }
                 HStack(spacing: 6) {
-                    EnergyBadge(level: app.level)
-                    Text(percent < 0.1 ? "<0.1%" : String(format: "%.1f%%", percent))
-                        .font(.system(size: 11, design: .monospaced))
+                    Text(percent > 0 && percent < 0.1 ? "≈<0.1% used" : String(format: "≈%.1f%% used", percent))
+                        .font(.system(size: 11)).monospacedDigit()
                         .foregroundStyle(.secondary)
-                    if let an = anomaly {
-                        Text(an.label)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.orange)
-                    }
+                        .fixedSize(horizontal: true, vertical: false)
                     if app.isSystem {
                         Text("system")
                             .font(.system(size: 10))
@@ -219,7 +249,8 @@ struct AppRowView: View {
             }
             Spacer(minLength: 6)
             Sparkline(values: sparkline, color: Color(app.level.color))
-                .frame(width: 56, height: 22)
+                .frame(width: 42, height: 18)
+                .help("Relative energy activity: \(app.level.rawValue)")
         }
         .padding(.vertical, 3)
         .contextMenu {
@@ -267,13 +298,14 @@ struct AppRowView: View {
 enum AppActions {
     static func canQuit(_ app: GroupedApp) -> Bool {
         guard !app.isSystem, let bid = app.bundleId else { return false }
-        return !NSRunningApplication.runningApplications(withBundleIdentifier: bid).isEmpty
+        return NSRunningApplication.runningApplications(withBundleIdentifier: bid)
+            .contains { !$0.isTerminated && $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
     }
 
     static func quit(app: GroupedApp, force: Bool) {
-        guard let bid = app.bundleId else { return }
+        guard !app.isSystem, let bid = app.bundleId else { return }
         let running = NSRunningApplication.runningApplications(withBundleIdentifier: bid)
-        for r in running {
+        for r in running where !r.isTerminated && r.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             if force { _ = r.forceTerminate() } else { _ = r.terminate() }
         }
     }
@@ -394,6 +426,7 @@ struct DetailView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     LiveWattCard()
                     BatteryLifeCard()
+                    BrightnessImpactCard(controller: model.displayBrightness)
                     HeroCard()
                     CompareCard()
                     OnBatteryTipCard(app: app)
@@ -417,6 +450,7 @@ struct LiveWattCard: View {
 
     var body: some View {
         if let r = model.liveWatts {
+            VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 14) {
                 ZStack {
                     Circle()
@@ -438,18 +472,8 @@ struct LiveWattCard: View {
                     Text(subtext).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if !top3.isEmpty {
-                    HStack(spacing: 8) {
-                        ForEach(top3, id: \.0) { (id, name, w) in
-                            VStack(alignment: .trailing, spacing: 1) {
-                                Text(name).font(.caption2).lineLimit(1).frame(maxWidth: 100, alignment: .trailing)
-                                Text(String(format: "≈%.1f W", w))
-                                    .font(.system(.caption2, design: .monospaced))
-                                    .foregroundStyle(color)
-                            }
-                        }
-                    }
-                }
+            }
+            LiveAppPowerRows(state: model.liveAppPower)
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 10).fill(.background.secondary))
@@ -475,16 +499,7 @@ struct LiveWattCard: View {
         guard let r = model.liveWatts else { return "" }
         return "\(r.amperage_mA) mA · \(String(format: "%.2f", Double(r.voltage_mV)/1000)) V"
     }
-    private var top3: [(String, String, Double)] {
-        let sorted = model.liveAppWatts
-            .filter { $0.value >= 0.1 }
-            .sorted(by: { $0.value > $1.value })
-            .prefix(3)
-        return sorted.compactMap { (id, w) in
-            guard let app = model.apps.first(where: { $0.id == id }) else { return nil }
-            return (id, app.displayName, w)
-        }
-    }
+
 }
 
 struct BatteryLifeCard: View {
@@ -542,7 +557,9 @@ struct BatteryLifeCard: View {
             return String(format: NSLocalizedString("%lld%% · plugged in (not charging)", comment: ""), snap.percent)
         }
         let ourEstimateMin: Int?
-        if let w = model.avgWatts1h, w > 0.5 {
+        if let minutes = snap.macOsTimeRemainingMin {
+            ourEstimateMin = minutes
+        } else if let w = model.avgWatts1h, w > 0.5 {
             let hours = snap.remainingWh / w
             ourEstimateMin = Int(hours * 60)
         } else if let live = model.liveWatts, live.watts > 0.5, !live.isCharging {
@@ -551,8 +568,11 @@ struct BatteryLifeCard: View {
         } else {
             ourEstimateMin = nil
         }
-        if let m = ourEstimateMin {
+        if let m = ourEstimateMin, snap.remainingWh > 0 {
             return String(format: NSLocalizedString("%lld%% · ~%@ of battery left", comment: ""), snap.percent, formatMinutes(m))
+        }
+        if let m = snap.macOsTimeRemainingMin {
+            return "\(snap.percent)% · ~\(formatMinutes(m)) of battery left (macOS)"
         }
         return String(format: NSLocalizedString("%lld%% · on battery", comment: ""), snap.percent)
     }
@@ -627,7 +647,7 @@ struct HeroCard: View {
             Text(headline)
                 .font(.title2).fontWeight(.semibold)
                 .fixedSize(horizontal: false, vertical: true)
-            if !model.hero.topThree.isEmpty {
+            if model.hero.topThree.contains(where: { model.batteryPoints(of: $0) > 0 }) {
                 HStack(spacing: 12) {
                     ForEach(model.hero.topThree, id: \.id) { app in
                         HStack(spacing: 8) {
@@ -635,7 +655,7 @@ struct HeroCard: View {
                                 .resizable().frame(width: 24, height: 24)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(app.displayName).font(.caption).lineLimit(1)
-                                Text(String(format: "%.0f%%", model.sharePercent(of: app)))
+                                Text(model.batteryUsedLabel(of: app))
                                     .font(.caption2).foregroundStyle(.secondary)
                                     .monospacedDigit()
                             }
@@ -658,23 +678,14 @@ struct HeroCard: View {
     }
 
     private var headline: String {
-        let h = model.hero
         let range = NSLocalizedString(model.range.displayKey, comment: "")
-        if let delta = h.deltaPercent, delta < 0, h.onBatterySeconds > 0 {
-            if let first = h.topThree.first {
-                let p = Int(model.sharePercent(of: first).rounded())
-                return String(format: NSLocalizedString("%@: battery dropped %lld%% — mainly %@ (%lld%%)", comment: ""), range, -delta, first.displayName, p)
-            }
-            return String(format: NSLocalizedString("%@: battery dropped %lld%%", comment: ""), range, -delta)
+        if let first = model.hero.topThree.first, model.batteryPoints(of: first) > 0 {
+            return "\(range): \(first.displayName) used \(model.batteryUsedLabel(of: first).replacingOccurrences(of: " used", with: "")) battery"
         }
-        if h.onBatterySeconds == 0 && h.onAcSeconds > 0 {
-            return String(format: NSLocalizedString("%@: plugged in the whole time — no battery use", comment: ""), range)
+        if model.batteryUsage.observedDrop > 0 {
+            return "\(range): battery drain could not be attributed to apps"
         }
-        if let first = h.topThree.first {
-            let p = Int(model.sharePercent(of: first).rounded())
-            return String(format: NSLocalizedString("%@: top consumer was %@ (%lld%%)", comment: ""), range, first.displayName, p)
-        }
-        return String(format: NSLocalizedString("%@: not enough data yet", comment: ""), range)
+        return "\(range): no battery drop recorded yet"
     }
 
     private var subtext: String {
@@ -692,7 +703,9 @@ struct HeroCard: View {
         if let f = h.firstPercent, let l = h.lastPercent {
             parts.append(String(format: NSLocalizedString("battery %lld%% → %lld%%", comment: ""), f, l))
         }
-        return parts.isEmpty ? " " : parts.joined(separator: " · ")
+        parts.append(String(format: "Recorded discharge: %.1f percentage points", model.batteryUsage.observedDrop))
+        parts.append("App battery use is estimated; screen and system power are not independently measured")
+        return parts.joined(separator: " · ")
     }
 
     private func formatDuration(_ sec: Int64) -> String {
@@ -716,7 +729,7 @@ struct CompareCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(headline(delta: delta))
                         .font(.system(size: 13, weight: .medium))
-                    Text(String(format: NSLocalizedString("Compared to the previous %@", comment: ""), NSLocalizedString(model.range.displayKey, comment: "")))
+                    Text(String(format: NSLocalizedString("Compared to the previous %@", comment: ""), NSLocalizedString(model.range.displayKey, comment: "").replacingOccurrences(of: "Last ", with: "")))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -737,7 +750,7 @@ struct CompareCard: View {
     }
     private func headline(delta: Double) -> String {
         let absVal = Int(delta.magnitude.rounded())
-        let cmp = NSLocalizedString(model.range.displayKey, comment: "")
+        let cmp = NSLocalizedString(model.range.displayKey, comment: "").replacingOccurrences(of: "Last ", with: "")
         if delta < -5 {
             return String(format: NSLocalizedString("%lld%% less battery used than the previous %@", comment: ""), absVal, cmp)
         }
@@ -783,11 +796,10 @@ struct OnBatteryTipCard: View {
     }
     private var shouldShow: Bool {
         guard isOnBatteryNow else { return false }
-        return app.level == .high && !app.isSystem
+        return app.level == .high && !app.isSystem && AppActions.canQuit(app) && model.batteryPoints(of: app) > 0
     }
     private var headline: String {
-        let p = Int(model.sharePercent(of: app).rounded())
-        return String(format: NSLocalizedString("You're on battery — %@ is using %lld%% of your battery load", comment: ""), app.displayName, p)
+        return "\(app.displayName): \(model.batteryUsedLabel(of: app)) in this period (estimated)"
     }
 }
 
@@ -838,7 +850,7 @@ struct EmptyDetailView: View {
                 .foregroundStyle(.secondary)
             if model.stats.sampleCount == 0 {
                 Text("Collecting data").font(.title2)
-                Text("OpenMacBattery just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes.")
+                Text("Wattwind just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: 480)
@@ -853,7 +865,17 @@ struct EmptyDetailView: View {
 }
 
 struct AppHeader: View {
+    @EnvironmentObject var model: AppModel
     let app: GroupedApp
+
+    private var runningStatus: String {
+        guard let bundleId = app.bundleId else { return "Historical process activity" }
+        let instances = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).filter { !$0.isTerminated }
+        if instances.isEmpty { return "Not running · usage shown is historical" }
+        return instances.contains(where: { $0.isActive })
+            ? "Foreground app · usage shown is for the selected period"
+            : "Running in background · usage shown is historical"
+    }
     var body: some View {
         HStack(spacing: 12) {
             Image(nsImage: IconCache.shared.icon(forAppPath: app.parentAppPath))
@@ -870,6 +892,9 @@ struct AppHeader: View {
                             .background(RoundedRectangle(cornerRadius: 4).stroke(.secondary, lineWidth: 0.5))
                     }
                 }
+                Text(runningStatus)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(app.bundleId ?? app.parentAppPath ?? "—")
                     .font(.system(.caption, design: .monospaced))
                     .foregroundStyle(.secondary)
@@ -884,16 +909,15 @@ struct SummaryCards: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         HStack(spacing: 12) {
-            StatCard(label: "Battery share", value: shareString, accent: Color(app.level.color))
+            StatCard(label: "Battery used (estimated)", value: shareString, accent: Color(app.level.color))
+                .help("Estimated battery percentage points consumed during recorded discharge intervals, allocated using energy counters. Charging activity is excluded. Display/hardware power cannot be independently attributed. Gaps over five minutes remain unattributed.")
             StatCard(label: "CPU time", value: EnergyFormatter.formatCpuNs(app.cpuNs))
             StatCard(label: "Wakeups", value: EnergyFormatter.formatCount(app.wakeups))
             StatCard(label: "Range", value: rangeText)
         }
     }
     private var shareString: String {
-        let p = model.sharePercent(of: app)
-        if p < 0.1 { return "<0.1%" }
-        return String(format: "%.1f%%", p)
+        model.batteryUsedLabel(of: app)
     }
     private var rangeText: String {
         NSLocalizedString(model.range.displayKey, comment: "")
@@ -950,9 +974,16 @@ struct EnergyTimelineCard: View {
 
 struct BatteryTimelineCard: View {
     @EnvironmentObject var model: AppModel
+    @State private var selectedDate: Date?
+
     var body: some View {
+        let readings = model.batteryTimeline
+        let selectedReading = readings.first { $0.date == selectedDate }
+        let rangeEnd = model.lastRefresh
+        let rangeStart = rangeEnd.addingTimeInterval(-Double(model.range.seconds))
+
         Card(title: "Battery level") {
-            if model.batteryTimeline.isEmpty {
+            if readings.isEmpty {
                 Text("No battery readings.")
                     .foregroundStyle(.secondary)
                     .frame(height: 120)
@@ -967,7 +998,7 @@ struct BatteryTimelineCard: View {
                         )
                         .foregroundStyle(Color.gray.opacity(0.18))
                     }
-                    ForEach(model.batteryTimeline) { p in
+                    ForEach(readings) { p in
                         LineMark(
                             x: .value("Time", p.date),
                             y: .value("Battery %", p.percent)
@@ -975,11 +1006,69 @@ struct BatteryTimelineCard: View {
                         .foregroundStyle(p.onBattery ? Color.green : Color.blue)
                         .interpolationMethod(.linear)
                     }
+                    if let reading = selectedReading {
+                        RuleMark(x: .value("Time", reading.date))
+                            .foregroundStyle(Color.secondary)
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                            .annotation(
+                                position: .top,
+                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .plot))
+                            ) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text((reading.percent / 100).formatted(.percent.precision(.fractionLength(0...1))))
+                                        .font(.headline.monospacedDigit())
+                                    Text(reading.date, format: .dateTime.month(.abbreviated).day().hour().minute())
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
+                                .allowsHitTesting(false)
+                            }
+                        PointMark(
+                            x: .value("Time", reading.date),
+                            y: .value("Battery %", reading.percent)
+                        )
+                        .foregroundStyle(reading.onBattery ? Color.green : Color.blue)
+                        .symbolSize(48)
+                    }
                 }
-                .chartXScale(domain: rangeStart ... rangeEnd)
+                .chartXScale(domain: min(rangeStart, readings[0].date) ... rangeEnd)
                 .chartYScale(domain: 0...100)
                 .frame(height: 140)
                 .chartYAxis { AxisMarks(position: .leading) }
+                .chartOverlay { chart in
+                    GeometryReader { geometry in
+                        if let plotFrame = chart.plotFrame {
+                            let frame = geometry[plotFrame]
+                            BatteryChartPointer(
+                                onMove: { x in
+                                    guard let x, let date: Date = chart.value(atX: x) else {
+                                        selectedDate = nil
+                                        return
+                                    }
+                                    selectedDate = readings.min {
+                                        abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+                                    }?.date
+                                },
+                                onScroll: { x, steps in
+                                    let index = readings.firstIndex { $0.date == selectedDate }
+                                        ?? chart.value(atX: x, as: Date.self).flatMap { date in
+                                            readings.indices.min {
+                                                abs(readings[$0].date.timeIntervalSince(date))
+                                                    < abs(readings[$1].date.timeIntervalSince(date))
+                                            }
+                                        }
+                                    guard let index else { return }
+                                    selectedDate = readings[min(readings.count - 1, max(0, index + steps))].date
+                                }
+                            )
+                            .frame(width: frame.width, height: frame.height)
+                            .position(x: frame.midX, y: frame.midY)
+                        }
+                    }
+                }
                 if !model.sleepPeriods.isEmpty {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2).fill(Color.gray.opacity(0.18)).frame(width: 14, height: 8)
@@ -992,9 +1081,68 @@ struct BatteryTimelineCard: View {
                 }
             }
         }
+        .onChange(of: model.range) { selectedDate = nil }
     }
-    private var rangeEnd: Date { Date() }
-    private var rangeStart: Date { Date().addingTimeInterval(-Double(model.range.seconds)) }
+}
+
+private struct BatteryChartPointer: NSViewRepresentable {
+    var onMove: (CGFloat?) -> Void
+    var onScroll: (CGFloat, Int) -> Void
+
+    func makeNSView(context: Context) -> PointerView { PointerView() }
+
+    func updateNSView(_ view: PointerView, context: Context) {
+        view.onMove = onMove
+        view.onScroll = onScroll
+    }
+
+    final class PointerView: NSView {
+        var onMove: (CGFloat?) -> Void = { _ in }
+        var onScroll: (CGFloat, Int) -> Void = { _, _ in }
+        private var tracking: NSTrackingArea?
+        private var scrollRemainder: CGFloat = 0
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let tracking { removeTrackingArea(tracking) }
+            let area = NSTrackingArea(
+                rect: .zero,
+                options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect],
+                owner: self
+            )
+            addTrackingArea(area)
+            tracking = area
+        }
+
+        override func mouseEntered(with event: NSEvent) { mouseMoved(with: event) }
+
+        override func mouseMoved(with event: NSEvent) {
+            scrollRemainder = 0
+            onMove(convert(event.locationInWindow, from: nil).x)
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            scrollRemainder = 0
+            onMove(nil)
+        }
+
+        override func scrollWheel(with event: NSEvent) {
+            let x = convert(event.locationInWindow, from: nil).x
+            let horizontal = event.scrollingDeltaX
+            let vertical = event.scrollingDeltaY
+            let delta = abs(horizontal) > abs(vertical) ? -horizontal : vertical
+            if event.hasPreciseScrollingDeltas {
+                if event.phase == .began { scrollRemainder = 0 }
+                let pointsPerReading: CGFloat = 16
+                scrollRemainder += delta
+                let steps = Int(scrollRemainder / pointsPerReading)
+                scrollRemainder -= CGFloat(steps) * pointsPerReading
+                if steps != 0 { onScroll(x, steps) }
+            } else if delta != 0 {
+                onScroll(x, delta > 0 ? 1 : -1)
+            }
+        }
+    }
 }
 
 struct TopBarCard: View {
@@ -1002,24 +1150,50 @@ struct TopBarCard: View {
     var body: some View {
         Card(title: "Top consumers") {
             let top = Array(model.apps.prefix(10))
+            let maximum = max(0.1, top.map { model.batteryPoints(of: $0) }.max() ?? 0)
             if top.isEmpty {
                 Text("No data.").foregroundStyle(.secondary).frame(height: 120)
             } else {
-                Chart {
+                Text("Estimated battery percentage points used")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.bottom, 6)
+                VStack(spacing: 16) {
                     ForEach(top) { app in
-                        BarMark(
-                            x: .value("Share", model.sharePercent(of: app)),
-                            y: .value("App", app.displayName)
-                        )
-                        .foregroundStyle(app.id == model.selectedAppId ? Color.accentColor : Color.accentColor.opacity(0.45))
-                        .annotation(position: .trailing) {
-                            Text(String(format: "%.1f%%", model.sharePercent(of: app)))
-                                .font(.caption2).foregroundStyle(.secondary)
+                        Button {
+                            model.selectedAppId = app.id
+                        } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                HStack(spacing: 8) {
+                                    Image(nsImage: IconCache.shared.icon(forAppPath: app.parentAppPath))
+                                        .resizable().frame(width: 20, height: 20)
+                                    Text(app.displayName)
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1).truncationMode(.tail)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .help(app.displayName)
+                                    Text(model.batteryUsedLabel(of: app))
+                                        .font(.system(size: 12, weight: .medium)).monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: true, vertical: false)
+                                }
+                                GeometryReader { geometry in
+                                    ZStack(alignment: .leading) {
+                                        Capsule().fill(Color.secondary.opacity(0.12))
+                                        Capsule()
+                                            .fill(Color.accentColor.opacity(model.selectedAppIds.contains(app.id) ? 1 : 0.55))
+                                            .frame(width: geometry.size.width * min(1, max(0, model.batteryPoints(of: app) / maximum)))
+                                    }
+                                }
+                                .frame(height: 7)
+                                .accessibilityHidden(true)
+                            }
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(app.displayName), \(model.batteryUsedLabel(of: app))")
                     }
                 }
-                .chartXScale(domain: 0...max(100, top.first.map { model.sharePercent(of: $0) + 5 } ?? 100))
-                .frame(height: CGFloat(28 * top.count + 40))
             }
         }
     }

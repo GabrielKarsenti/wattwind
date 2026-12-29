@@ -1,15 +1,15 @@
 import SwiftUI
 import AppKit
-import OpenMacBatteryCore
+import WattwindCore
 
 @main
-struct OpenMacBatteryApp: App {
+struct WattwindMain: App {
     @StateObject private var model = AppModel()
     @State private var showOnboarding: Bool = !DaemonInstaller.isInstalled
 
     init() {
         // Mevcut plist farklı bir binary'ye işaret ediyorsa (örn. /opt/homebrew/bin'den
-        // /Applications/OpenMacBattery.app içine geçiş) VEYA plist var ama daemon yüklü değilse
+        // /Applications/Wattwind.app içine geçiş) VEYA plist var ama daemon yüklü değilse
         // (bootout sonrası yeniden açılış), sessizce yeniden kur.
         let cli = embeddedCLIPath()
         guard FileManager.default.fileExists(atPath: cli) else { return }
@@ -23,11 +23,11 @@ struct OpenMacBatteryApp: App {
     }
 
     var body: some Scene {
-        Window("OpenMacBattery", id: "main") {
+        Window("Wattwind", id: "main") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 900, minHeight: 600)
-                .onAppear { model.refreshNow() }
+                .background(WindowVisibilityObserver(onChange: model.setAnalyticsVisible))
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingView(isPresented: $showOnboarding)
                 }
@@ -35,27 +35,41 @@ struct OpenMacBatteryApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(after: .toolbar) {
-                Button("Refresh") { model.refreshNow() }
+                Button("Refresh") { model.refreshAll() }
                     .keyboardShortcut("r", modifiers: .command)
             }
             CommandGroup(replacing: .appInfo) {
-                Button("About OpenMacBattery") { AboutPanel.show() }
+                Button("About Wattwind") { AboutPanel.show() }
                 Divider()
                 BatteryDetailsWindowOpener()
                 LanguageMenuItem()
             }
-            // Help → BatTracker Yardımı
             CommandGroup(replacing: .help) {
                 HelpMenuItem()
             }
         }
 
+        MenuBarExtra {
+            BatteryMenuView(fans: model.fans, charge: model.chargeLimit)
+                .environmentObject(model)
+        } label: {
+            BatteryMenuLabel(model: model, fans: model.fans)
+        }
+        .menuBarExtraStyle(.window)
+
         Settings {
-            SettingsView()
+            SettingsView().environmentObject(model)
         }
 
-        Window("OpenMacBattery Help", id: "help") {
+        Window("Wattwind Help", id: "help") {
             HelpView()
+        }
+        .windowResizability(.contentSize)
+
+        Window("Display Brightness", id: "displayBrightness") {
+            DisplayBrightnessCard(controller: model.displayBrightness)
+                .padding(16)
+                .frame(width: 420)
         }
         .windowResizability(.contentSize)
 
@@ -71,7 +85,7 @@ struct OpenMacBatteryApp: App {
 struct HelpMenuItem: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Button("OpenMacBattery Help") {
+        Button("Wattwind Help") {
             openWindow(id: "help")
         }
         .keyboardShortcut("?", modifiers: .command)
