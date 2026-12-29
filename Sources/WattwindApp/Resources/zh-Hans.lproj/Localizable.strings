@@ -9,9 +9,9 @@
 /* Time ranges */
 "Last hour" = "最近一小时";
 "Last 6 hours" = "最近 6 小时";
-"Today" = "今天";
-"This week" = "本周";
-"This month" = "本月";
+"Last 24 hours" = "过去 24 小时";
+"Last 7 days" = "过去 7 天";
+"Last 30 days" = "过去 30 天";
 
 /* Toolbar */
 "Range" = "范围";
@@ -27,7 +27,7 @@
 /* Sidebar */
 "%lld apps" = "%lld 个应用";
 "Collecting data" = "正在收集数据";
-"OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "OpenMacBattery 正在后台监控您的应用。首次测量数据将在 1-2 分钟内出现。";
+"Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "Wattwind 正在后台监控您的应用。首次测量数据将在 1-2 分钟内出现。";
 "%lld samples so far" = "已采样 %lld 次";
 "Last sample %@" = "上次采样 %@";
 "No measurements yet" = "尚无测量";
@@ -93,7 +93,7 @@
 "Peak hour: around %@" = "高峰时段: %@ 左右";
 
 /* Empty state */
-"OpenMacBattery just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes." = "OpenMacBattery 刚刚启动。后台守护进程每分钟检查一次所有应用 — 几分钟后图表将填满。";
+"Wattwind just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes." = "Wattwind 刚刚启动。后台守护进程每分钟检查一次所有应用 — 几分钟后图表将填满。";
 "Nothing to show in this range" = "此范围内无数据";
 "Try a different time range from the toolbar." = "请尝试工具栏中的其他时间范围。";
 "System" = "系统";
@@ -143,8 +143,8 @@
 " (poor)" = " (较差)";
 
 /* About + Help */
-"OpenMacBattery Help" = "OpenMacBattery 帮助";
-"About OpenMacBattery" = "关于 OpenMacBattery";
+"Wattwind Help" = "Wattwind 帮助";
+"About Wattwind" = "关于 Wattwind";
 "Battery Details…" = "电池详情…";
 "Refresh" = "刷新";
 
@@ -167,7 +167,7 @@
 "Error" = "错误";
 
 /* Onboarding */
-"Welcome to OpenMacBattery" = "欢迎使用 OpenMacBattery";
+"Welcome to Wattwind" = "欢迎使用 Wattwind";
 "Checks every running app on your Mac once per minute." = "每分钟检查一次 Mac 上运行的所有应用。";
 "Tells you which app drained your battery — looking back, not just now." = "告诉您哪个应用消耗了电池 — 不只是当下,还有过去。";
 "Your data stays on this Mac. Nothing is sent over the network." = "数据仅保存在此 Mac 上。不会发送到网络。";
@@ -185,6 +185,6 @@
 "Language" = "语言";
 "Use system language" = "使用系统语言";
 "Restart to change language" = "重新启动以更改语言";
-"OpenMacBattery needs to restart for the new language to take effect." = "需要重新启动 OpenMacBattery 才能应用新语言。";
+"Wattwind needs to restart for the new language to take effect." = "需要重新启动 Wattwind 才能应用新语言。";
 "Restart Now" = "立即重启";
 "Later" = "稍后";

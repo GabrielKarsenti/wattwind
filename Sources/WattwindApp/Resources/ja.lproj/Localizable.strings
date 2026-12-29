@@ -7,9 +7,9 @@
 
 "Last hour" = "直近1時間";
 "Last 6 hours" = "直近6時間";
-"Today" = "今日";
-"This week" = "今週";
-"This month" = "今月";
+"Last 24 hours" = "過去24時間";
+"Last 7 days" = "過去7日間";
+"Last 30 days" = "過去30日間";
 
 "Range" = "範囲";
 "On battery only" = "バッテリー駆動時のみ";
@@ -20,7 +20,7 @@
 
 "%lld apps" = "%lld 個のApp";
 "Collecting data" = "データ収集中";
-"OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "OpenMacBattery はバックグラウンドでAppを監視しています。最初の測定は1〜2分で表示されます。";
+"Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "Wattwind はバックグラウンドでAppを監視しています。最初の測定は1〜2分で表示されます。";
 "%lld samples so far" = "これまでに %lld 件";
 "Last sample %@" = "最終測定 %@";
 "No measurements yet" = "まだ測定がありません";
@@ -119,8 +119,8 @@
 " (fair)" = " (普通)";
 " (poor)" = " (劣化)";
 
-"OpenMacBattery Help" = "OpenMacBattery ヘルプ";
-"About OpenMacBattery" = "OpenMacBattery について";
+"Wattwind Help" = "Wattwind ヘルプ";
+"About Wattwind" = "Wattwind について";
 "Battery Details…" = "バッテリー詳細…";
 "Refresh" = "更新";
 
@@ -137,7 +137,7 @@
 "Remove background tracking entirely" = "バックグラウンド追跡を完全に削除";
 "Advanced" = "詳細";
 
-"Welcome to OpenMacBattery" = "OpenMacBattery へようこそ";
+"Welcome to Wattwind" = "Wattwind へようこそ";
 "Checks every running app on your Mac once per minute." = "Mac で実行中のすべてのAppを毎分チェックします。";
 "Tells you which app drained your battery — looking back, not just now." = "どのAppがバッテリーを消費したかを過去に遡って表示します。";
 "Your data stays on this Mac. Nothing is sent over the network." = "データはこの Mac だけに保存されます。ネットワーク送信はありません。";
@@ -155,6 +155,6 @@
 "Language" = "言語";
 "Use system language" = "システム言語を使用";
 "Restart to change language" = "言語を変更するには再起動";
-"OpenMacBattery needs to restart for the new language to take effect." = "新しい言語を適用するには OpenMacBattery を再起動する必要があります。";
+"Wattwind needs to restart for the new language to take effect." = "新しい言語を適用するには Wattwind を再起動する必要があります。";
 "Restart Now" = "今すぐ再起動";
 "Later" = "あとで";
