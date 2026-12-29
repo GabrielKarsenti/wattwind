@@ -7,9 +7,9 @@
 /* Time ranges */
 "Last hour" = "Son saat";
 "Last 6 hours" = "Son 6 saat";
-"Today" = "Bugün";
-"This week" = "Bu hafta";
-"This month" = "Bu ay";
+"Last 24 hours" = "Son 24 saat";
+"Last 7 days" = "Son 7 gün";
+"Last 30 days" = "Son 30 gün";
 
 /* Toolbar */
 "Range" = "Aralık";
@@ -25,7 +25,7 @@
 /* Sidebar */
 "%lld apps" = "%lld uygulama";
 "Collecting data" = "Veri toplanıyor";
-"OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "OpenMacBattery arka planda uygulamaları izliyor. İlk veriler 1-2 dakika içinde gelir.";
+"Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "Wattwind arka planda uygulamaları izliyor. İlk veriler 1-2 dakika içinde gelir.";
 "%lld samples so far" = "Şu ana kadar %lld ölçüm";
 "Last sample %@" = "Son ölçüm %@";
 "No measurements yet" = "Henüz ölçüm yok";
@@ -95,7 +95,7 @@
 "Peak hour: around %@" = "En yoğun olduğu saat: %@ civarı";
 
 /* Empty state */
-"OpenMacBattery just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes." = "OpenMacBattery yeni başladı. Daemon arka planda her dakika tüm uygulamaları kontrol ediyor — birkaç dakika içinde grafikler dolacak.";
+"Wattwind just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes." = "Wattwind yeni başladı. Daemon arka planda her dakika tüm uygulamaları kontrol ediyor — birkaç dakika içinde grafikler dolacak.";
 "Nothing to show in this range" = "Bu aralıkta gösterilecek bir şey yok";
 "Try a different time range from the toolbar." = "Üst menüden farklı bir zaman aralığı seçmeyi dene.";
 "System" = "Sistem";
@@ -146,16 +146,17 @@
 
 /* About + Help */
 "Per-app battery & energy tracker for macOS.\nFind out who's draining your battery — looking back, not just right now.\n\nData stays on this Mac. Nothing is sent over the network." = "macOS için per-app pil ve enerji takibi.\nGeriye dönük: pilini kim yiyor, sadece şu an değil.\n\nVeri sadece bu Mac'te kalır. İnternete hiçbir şey gönderilmez.";
-"© 2026 — open source, free for personal use" = "© 2026 — açık kaynak, kişisel kullanım için";
-"OpenMacBattery Help" = "OpenMacBattery Yardımı";
-"Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; OpenMacBattery remembers the past." = "Pilini hangi uygulamanın yediğini geriye dönük gösterir. Activity Monitor sadece şu anı bilir; OpenMacBattery geçmişi de hatırlar.";
+"Based on OpenMacBattery by Murat Dugan. Changed and extended by Gabriel Karsenti." = "Murat Dugan'ın OpenMacBattery uygulamasına dayanır. Gabriel Karsenti tarafından değiştirildi ve genişletildi.";
+"© 2026. Free software under the AGPL-3.0 license." = "© 2026. AGPL-3.0 lisanslı özgür yazılım.";
+"Wattwind Help" = "Wattwind Yardımı";
+"Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; Wattwind remembers the past." = "Pilini hangi uygulamanın yediğini geriye dönük gösterir. Activity Monitor sadece şu anı bilir; Wattwind geçmişi de hatırlar.";
 "Quick Start" = "Hızlı Başlangıç";
 "Quitting an app" = "Uygulama kapatma";
 "Comparisons and warnings" = "Karşılaştırma ve uyarılar";
 "Joules vs scores?" = "Joule mü, skor mu?";
 "Where is the data?" = "Veriler nerede?";
 "Troubleshooting" = "Sorun giderme";
-"About OpenMacBattery" = "OpenMacBattery Hakkında";
+"About Wattwind" = "Wattwind Hakkında";
 "Battery Details…" = "Pil Bilgileri…";
 "Refresh" = "Yenile";
 
@@ -179,7 +180,7 @@
 "Error" = "Hata";
 
 /* Onboarding */
-"Welcome to OpenMacBattery" = "OpenMacBattery'a hoş geldin";
+"Welcome to Wattwind" = "Wattwind'a hoş geldin";
 "Checks every running app on your Mac once per minute." = "Mac'inde çalışan tüm uygulamaları her dakika kontrol eder.";
 "Tells you which app drained your battery — looking back, not just now." = "Hangi uygulamanın ne kadar pil yediğini geriye dönük gösterir.";
 "Your data stays on this Mac. Nothing is sent over the network." = "Veri sadece bu Mac'te kalır. İnternete hiçbir şey gönderilmez.";
@@ -198,6 +199,6 @@
 "Language" = "Dil";
 "Use system language" = "Sistem dilini kullan";
 "Restart to change language" = "Dil değişikliği için yeniden başlat";
-"OpenMacBattery needs to restart for the new language to take effect." = "Yeni dilin geçerli olması için OpenMacBattery'ın yeniden başlatılması gerek.";
+"Wattwind needs to restart for the new language to take effect." = "Yeni dilin geçerli olması için Wattwind'ın yeniden başlatılması gerek.";
 "Restart Now" = "Şimdi Yeniden Başlat";
 "Later" = "Sonra";

@@ -7,9 +7,9 @@
 /* Time ranges */
 "Last hour" = "Last hour";
 "Last 6 hours" = "Last 6 hours";
-"Today" = "Today";
-"This week" = "This week";
-"This month" = "This month";
+"Last 24 hours" = "Last 24 hours";
+"Last 7 days" = "Last 7 days";
+"Last 30 days" = "Last 30 days";
 
 /* Toolbar */
 "Range" = "Range";
@@ -25,7 +25,7 @@
 /* Sidebar */
 "%lld apps" = "%lld apps";
 "Collecting data" = "Collecting data";
-"OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "OpenMacBattery is monitoring your apps in the background. First measurements will arrive within 1-2 minutes.";
+"Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes." = "Wattwind is monitoring your apps in the background. First measurements will arrive within 1-2 minutes.";
 "%lld samples so far" = "%lld samples so far";
 "Last sample %@" = "Last sample %@";
 "No measurements yet" = "No measurements yet";
@@ -94,7 +94,7 @@
 "Peak hour: around %@" = "Peak hour: around %@";
 
 /* Empty state */
-"OpenMacBattery just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes." = "OpenMacBattery just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes.";
+"Wattwind just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes." = "Wattwind just started. The daemon is checking all apps every minute in the background — charts will fill in within a few minutes.";
 "Nothing to show in this range" = "Nothing to show in this range";
 "Try a different time range from the toolbar." = "Try a different time range from the toolbar.";
 "System" = "System";
@@ -145,17 +145,18 @@
 
 /* About + Help */
 "Per-app battery & energy tracker for macOS.\nFind out who's draining your battery — looking back, not just right now.\n\nData stays on this Mac. Nothing is sent over the network." = "Per-app battery & energy tracker for macOS.\nFind out who's draining your battery — looking back, not just right now.\n\nData stays on this Mac. Nothing is sent over the network.";
-"© 2026 — open source, free for personal use" = "© 2026 — open source, free for personal use";
-"OpenMacBattery Help" = "OpenMacBattery Help";
-"OpenMacBattery Yardımı" = "OpenMacBattery Help";
-"Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; OpenMacBattery remembers the past." = "Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; OpenMacBattery remembers the past.";
+"Based on OpenMacBattery by Murat Dugan. Changed and extended by Gabriel Karsenti." = "Based on OpenMacBattery by Murat Dugan. Changed and extended by Gabriel Karsenti.";
+"© 2026. Free software under the AGPL-3.0 license." = "© 2026. Free software under the AGPL-3.0 license.";
+"Wattwind Help" = "Wattwind Help";
+"Wattwind Yardımı" = "Wattwind Help";
+"Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; Wattwind remembers the past." = "Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; Wattwind remembers the past.";
 "Quick Start" = "Quick Start";
 "Quitting an app" = "Quitting an app";
 "Comparisons and warnings" = "Comparisons and warnings";
 "Joules vs scores?" = "Joules vs scores?";
 "Where is the data?" = "Where is the data?";
 "Troubleshooting" = "Troubleshooting";
-"About OpenMacBattery" = "About OpenMacBattery";
+"About Wattwind" = "About Wattwind";
 "Battery Details…" = "Battery Details…";
 "Refresh" = "Refresh";
 
@@ -179,7 +180,7 @@
 "Error" = "Error";
 
 /* Onboarding */
-"Welcome to OpenMacBattery" = "Welcome to OpenMacBattery";
+"Welcome to Wattwind" = "Welcome to Wattwind";
 "Checks every running app on your Mac once per minute." = "Checks every running app on your Mac once per minute.";
 "Tells you which app drained your battery — looking back, not just now." = "Tells you which app drained your battery — looking back, not just now.";
 "Your data stays on this Mac. Nothing is sent over the network." = "Your data stays on this Mac. Nothing is sent over the network.";
@@ -198,6 +199,6 @@
 "Language" = "Language";
 "Use system language" = "Use system language";
 "Restart to change language" = "Restart to change language";
-"OpenMacBattery needs to restart for the new language to take effect." = "OpenMacBattery needs to restart for the new language to take effect.";
+"Wattwind needs to restart for the new language to take effect." = "Wattwind needs to restart for the new language to take effect.";
 "Restart Now" = "Restart Now";
 "Later" = "Later";
