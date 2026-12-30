@@ -30,9 +30,12 @@ public enum LiveAppEnergy {
         }
         let allAppEnergy = totals.values.reduce(0) { $0 + $1.energy }
         guard allAppEnergy > 0 else { return [] }
-        return totals.map { path, value in
+        var shares: [LiveAppEnergyShare] = totals.map { path, value in
             LiveAppEnergyShare(appPath: path, name: value.name, percent: value.energy / allAppEnergy * 100)
-        }.sorted { $0.percent == $1.percent ? $0.appPath < $1.appPath : $0.percent > $1.percent }
-            .prefix(5).map { $0 }
+        }
+        shares.sort { (a: LiveAppEnergyShare, b: LiveAppEnergyShare) -> Bool in
+            a.percent == b.percent ? a.appPath < b.appPath : a.percent > b.percent
+        }
+        return Array(shares.prefix(5))
     }
 }

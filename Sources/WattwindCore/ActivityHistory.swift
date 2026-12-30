@@ -143,8 +143,12 @@ public struct ActivityHistory {
         }
         var top: [ActivityKind: [ActivityUse]] = [:]
         for (i, kind) in kinds.enumerated() {
-            top[kind] = sums[i].map { ActivityUse(name: $0.key, value: $0.value / Double(counts[i])) }
-                .sorted { $0.value == $1.value ? $0.name < $1.name : $0.value > $1.value }.prefix(limit).map { $0 }
+            let count = Double(counts[i])
+            var uses: [ActivityUse] = sums[i].map { ActivityUse(name: $0.key, value: $0.value / count) }
+            uses.sort { (a: ActivityUse, b: ActivityUse) -> Bool in
+                a.value == b.value ? a.name < b.name : a.value > b.value
+            }
+            top[kind] = Array(uses.prefix(limit))
         }
         return top
     }
