@@ -9,15 +9,15 @@ on:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
       - name: Show toolchain
         run: swift --version
       - name: Build (release, arm64)
-        run: swift build -c release --arch arm64
+        run: swift build --build-system native -c release --arch arm64
       - name: Run tests
-        run: swift test
+        run: swift test --build-system native
       - name: Make .app bundle
         run: ./scripts/make-app.sh
       - name: Sanity check bundle
