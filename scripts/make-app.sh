@@ -18,7 +18,10 @@ for arg in "$@"; do
 done
 
 echo "Building release..."
-swift build --build-system native --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk -c release --arch arm64
+# Use the macOS 26.5 SDK where it is installed, otherwise the default one.
+SDK=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
+if [ -d "$SDK" ]; then SDK_ARGS=(--sdk "$SDK"); else SDK_ARGS=(--sdk "$(xcrun --show-sdk-path)"); fi
+swift build --build-system native "${SDK_ARGS[@]}" -c release --arch arm64
 
 APP_DIR="$ROOT/build/Wattwind.app"
 rm -rf "$APP_DIR"
