@@ -191,7 +191,9 @@ void sensors_read(Sensors *s) {
     double gpu_hot; s->cpu_c = smc_average(cpu_keys, ncpuk, &s->cpu_hot); s->gpu_c = smc_average(gpu_keys, ngpuk, &gpu_hot);
     s->watts = smc_read("PSTR"); double f = smc_read("FNum"); s->fans = f > 0 ? (int)f : 0; s->fan_rpm = s->fan_max = s->fan[0] = s->fan[1] = NA;
     for (int i = 0; i < s->fans && i < 8; i++) { char k[5]; snprintf(k, sizeof k, "F%dAc", i); double r = smc_read(k); if (r > s->fan_rpm) s->fan_rpm = r; if (i < 2) s->fan[i] = r;
-        snprintf(k, sizeof k, "F%dMd", i); if (smc_read(k) == 1) s->fans_set = 1; snprintf(k, sizeof k, "F%dMx", i); r = smc_read(k); if (r > s->fan_max) s->fan_max = r; }
+        snprintf(k, sizeof k, "F%dMd", i); if (smc_read(k) == 1) s->fans_set = 1;
+        snprintf(k, sizeof k, "F%dmd", i); if (smc_read(k) == 1) s->fans_set = 1; // the name since macOS 27.3.1
+        snprintf(k, sizeof k, "F%dMx", i); r = smc_read(k); if (r > s->fan_max) s->fan_max = r; }
     uint64_t lv = 0; s->heat = heat_token >= 0 && !notify_get_state(heat_token, &lv) ? (int)lv : -1;
     double ni, no, r, w, si = 0, so = 0; static mach_port_t host; if (!host) host = mach_host_self();
     net_totals(&ni, &no); disk_totals(&r, &w); vm_statistics64_data_t vm; mach_msg_type_number_t c = HOST_VM_INFO64_COUNT; double pg = (double)vm_kernel_page_size; s->app_mb = s->wired_mb = s->cached_mb = NA;

@@ -4,7 +4,7 @@ import Foundation
 public enum FanWire {
     public static let label = "local.wattwind.fanhelper"
     public static let socketPath = "/var/run/local.wattwind.fanhelper.sock"
-    public static let version = 1
+    public static let version = 2 // 2: finds the fan mode key under either spelling
     /// The helper gives the fans back after this many seconds without a word.
     public static let silence = 10.0
     public static let longestLine = 256

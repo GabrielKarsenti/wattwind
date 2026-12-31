@@ -43,12 +43,15 @@ public final class MacFanHardware: FanHardware, @unchecked Sendable {
         return mb_smc_read(smc, key, &value) ? value : nil
     }
 
+    /// The key that says who decides a fan's speed. macOS 27.3.1 answers to "F0md" where earlier versions used "F0Md".
+    private func modeKey(_ fan: Int) -> String? { ["F\(fan)Md", "F\(fan)md"].first { read($0) != nil } }
+
     public func fans() -> [FanReading] {
         guard let count = read("FNum"), count > 0 else { return [] }
         return (0..<min(10, Int(count))).compactMap { id in
             guard let rpm = read("F\(id)Ac"), let low = read("F\(id)Mn"), let high = read("F\(id)Mx") else { return nil }
             return FanReading(id: id, rpm: max(0, rpm), minimum: low, maximum: high,
-                              target: read("F\(id)Tg") ?? 0, manual: read("F\(id)Md") == 1)
+                              target: read("F\(id)Tg") ?? 0, manual: modeKey(id).flatMap(read) == 1)
         }
     }
 
@@ -61,8 +64,9 @@ public final class MacFanHardware: FanHardware, @unchecked Sendable {
         guard fan.controllable else { return false }
         let speed = min(fan.maximum, max(fan.minimum, rpm))
         if fan.manual && abs(fan.target - speed) < 1 { return true }
-        return mb_smc_write(smc, "F\(fan.id)Md", 1) && mb_smc_write(smc, "F\(fan.id)Tg", speed)
+        guard let mode = modeKey(fan.id) else { return false }
+        return mb_smc_write(smc, mode, 1) && mb_smc_write(smc, "F\(fan.id)Tg", speed)
     }
 
-    public func release(_ fan: Int) -> Bool { mb_smc_write(smc, "F\(fan)Md", 0) }
+    public func release(_ fan: Int) -> Bool { modeKey(fan).map { mb_smc_write(smc, $0, 0) } ?? false }
 }
