@@ -39,23 +39,23 @@ struct BrightnessImpactCard: View {
             }
             .padding(.bottom, 8)
 
-            Text("100% = normal maximum · boost extends above 100%")
+            Text("100% = normal maximum · extra brightness goes up to 200%")
                 .font(.caption).foregroundStyle(.secondary)
             if let level = controller.extendedLevel {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.secondary.opacity(0.15))
                         Capsule().fill(level > 100 ? Color.orange : Color.accentColor)
-                            .frame(width: geometry.size.width * min(1, max(0, level / 150)))
+                            .frame(width: geometry.size.width * min(1, max(0, level / 200)))
                         Rectangle().fill(Color.primary.opacity(0.5)).frame(width: 1)
-                            .offset(x: geometry.size.width * 2 / 3)
+                            .offset(x: geometry.size.width / 2)
                     }
                 }.frame(height: 8).accessibilityLabel("Estimated brightness \(Int(level.rounded())) percent; normal maximum 100 percent")
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
                         Text("0%")
-                        Text("100%").position(x: geometry.size.width * 2 / 3, y: 6)
-                        Text("150%").frame(maxWidth: .infinity, alignment: .trailing)
+                        Text("100%").position(x: geometry.size.width / 2, y: 6)
+                        Text("200%").frame(maxWidth: .infinity, alignment: .trailing)
                     }
                 }.frame(height: 14)
                     .font(.caption2).foregroundStyle(.secondary)
@@ -96,7 +96,7 @@ struct BrightnessImpactCard: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Text("Estimated level = macOS brightness × display gamma gain, including Vivid’s boost. This is a control-level estimate, not measured nits; HDR limits, temperature and color profiles can affect actual light output. Battery left uses current charge at observed Mac draw; app activity and screen content also affect it.")
+            Text("Estimated level = macOS brightness × display gamma gain, including extra brightness from Wattwind or Vivid. This is a control-level estimate, not measured nits; HDR limits, temperature and color profiles can affect actual light output. Battery left uses current charge at observed Mac draw; app activity and screen content also affect it.")
                 .font(.caption2).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
