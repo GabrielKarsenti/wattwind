@@ -101,7 +101,7 @@ struct BatterySaverSettings: View {
                 Text("\(Int(controller.brightnessCap))%").monospacedDigit().frame(width: 40)
             }
             Text(controller.status).font(.caption).foregroundStyle(.secondary)
-            Text("Applies when unplugging or enabling Battery Saver. Restores the previous brightness on power or when turned off, unless you changed it yourself. Vivid's extra boost is separate.")
+            Text("Applies when unplugging or enabling Battery Saver. Restores the previous brightness on power or when turned off, unless you changed it yourself. Extra brightness waits meanwhile.")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

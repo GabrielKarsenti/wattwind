@@ -14,11 +14,33 @@ private enum BrightnessService {
         .map { unsafeBitCast($0, to: Get.self) }
     static let set: Set? = handle.flatMap { dlsym($0, "DisplayServicesSetBrightness") }
         .map { unsafeBitCast($0, to: Set.self) }
+    private static let move: Set? = handle.flatMap { dlsym($0, "DisplayServicesSetBrightnessSmooth") }
+        .map { unsafeBitCast($0, to: Set.self) }
 
     static func read(_ id: UInt32) -> Double? {
         var value: Float = 0
         guard let get, get(id, &value) == 0, value.isFinite, value >= 0, value <= 1 else { return nil }
         return Double(value) * 100
+    }
+
+    typealias Heard = @convention(c) (UnsafeRawPointer?, UnsafeRawPointer?, CFString?, UnsafeRawPointer?, CFDictionary?) -> Void
+    typealias Watch = @convention(c) (UInt32, UInt32, Heard) -> Int32
+    private static let watch: Watch? = handle.flatMap { dlsym($0, "DisplayServicesRegisterForBrightnessChangeNotifications") }
+        .map { unsafeBitCast($0, to: Watch.self) }
+    static let changed = Notification.Name("WattwindBrightnessChanged")
+    private static var watched: Swift.Set<UInt32> = []
+    /// Posts `changed` when macOS, a key or another app moves this display's brightness.
+    static func follow(_ id: UInt32) {
+        guard let watch, watched.insert(id).inserted else { return }
+        _ = watch(id, id) { _, _, _, _, _ in
+            DispatchQueue.main.async { NotificationCenter.default.post(name: BrightnessService.changed, object: nil) }
+        }
+    }
+
+    /// Also while macOS is still fading to where a key sent it, when it ignores `write`. This one takes the difference.
+    static func putBack(_ id: UInt32, percent: Double) -> Bool {
+        guard let move, let old = read(id) else { return write(id, percent: percent) }
+        return move(id, Float((percent - old) / 100)) == 0
     }
 
     static func write(_ id: UInt32, percent: Double) -> Bool {
@@ -43,9 +65,31 @@ final class DisplayBrightnessController: ObservableObject {
     private var timer: Timer?
     private var editing = false
     private var monitoringRequested = false
+    private var observers: [Any] = []
+    /// The brightness macOS has for a display changed, by whatever did it.
+    var onChange: ((UInt32, Double) -> Void)?
+    private var last: [UInt32: Double] = [:]
 
     init() {
         refresh()
+        for name in [BrightnessService.changed, NSApplication.didChangeScreenParametersNotification] {
+            observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.follow() }
+            })
+        }
+        follow()
+    }
+
+    func read(_ id: UInt32) -> Double? { BrightnessService.read(id) }
+
+    private func follow() {
+        refresh()
+        for display in displays {
+            BrightnessService.follow(display.id)
+            guard let percent = BrightnessService.read(display.id), last[display.id] != percent else { continue }
+            last[display.id] = percent
+            onChange?(display.id, percent)
+        }
     }
 
     func startMonitoring() {
@@ -93,6 +137,11 @@ final class DisplayBrightnessController: ObservableObject {
         if !value { refresh() }
     }
 
+    func putBack(_ percent: Double, for id: UInt32) {
+        guard BrightnessService.putBack(id, percent: percent), let index = displays.firstIndex(where: { $0.id == id }) else { return }
+        displays[index].percent = percent
+    }
+
     func setBrightness(_ percent: Double, for id: UInt32) {
         guard let index = displays.firstIndex(where: { $0.id == id }), displays[index].percent != nil else { return }
         guard BrightnessService.write(id, percent: percent) else {
@@ -106,6 +155,8 @@ final class DisplayBrightnessController: ObservableObject {
 
 struct DisplayBrightnessCard: View {
     @ObservedObject var controller: DisplayBrightnessController
+    let extra: ExtraBrightnessController
+    let logo: LogoControl
 
     var body: some View {
         Card(title: "Display brightness") {
@@ -114,29 +165,9 @@ struct DisplayBrightnessCard: View {
             }
             ForEach(controller.displays) { display in
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(display.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                        Spacer()
-                        Text(display.percent.map { "\(Int($0.rounded()))%" } ?? "Unavailable")
-                            .font(.system(size: 13)).monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(display.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
                     if let percent = display.percent {
-                        Slider(value: Binding(get: {
-                            controller.displays.first(where: { $0.id == display.id })?.percent ?? percent
-                        }, set: {
-                            controller.setBrightness($0, for: display.id)
-                        }), in: 0...100, label: {
-                            Text("\(display.name) brightness")
-                        }, minimumValueLabel: {
-                            Image(systemName: "sun.min").foregroundStyle(.secondary)
-                        }, maximumValueLabel: {
-                            Image(systemName: "sun.max.fill").foregroundStyle(.secondary)
-                        }, onEditingChanged: controller.setEditing)
-                        .labelsHidden()
-                        .accessibilityLabel("\(display.name) brightness")
-                        .accessibilityValue("\(Int(percent.rounded())) percent")
-                        .accessibilityIdentifier("display-brightness-\(display.id)")
+                        DisplaySlider(display: display, percent: percent, controller: controller, extra: extra)
                     } else {
                         Text("Brightness control is not available for this display.")
                             .font(.caption).foregroundStyle(.secondary)
@@ -147,12 +178,9 @@ struct DisplayBrightnessCard: View {
             if let error = controller.error {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
-            if controller.vividRunning {
-                Text("Vivid is running. This slider changes macOS brightness; Vivid controls its extra brightness separately.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Text("Lower brightness can help extend battery life.")
-                .font(.caption).foregroundStyle(.secondary)
+            ExtraBrightnessSwitches(controller: controller, extra: extra).font(.system(size: 13))
+            LogoLightSlider(logo: logo).font(.system(size: 13)).padding(.vertical, 4)
+            SettingsLink { Text("Shortcuts, displays and limits…") }.controlSize(.small)
         }
         .background(WindowVisibilityObserver { visible in
             if visible { controller.startMonitoring() } else { controller.stopMonitoring() }

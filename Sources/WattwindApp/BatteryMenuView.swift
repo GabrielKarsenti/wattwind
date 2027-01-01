@@ -108,7 +108,7 @@ struct BatteryMenuView: View {
             }
             apps.padding(.vertical, 8)
             Divider()
-            PanelBrightness(controller: model.displayBrightness, saver: model.batterySaver)
+            PanelBrightness(controller: model.displayBrightness, extra: model.extra, saver: model.batterySaver, logo: model.logo)
                 .padding(.horizontal, 16).padding(.vertical, 12)
             Divider()
             PanelPart(title: "Options", isOpen: binding(.options)) { options }.padding(.top, 6)
@@ -293,26 +293,23 @@ private struct PanelRow<Label: View>: View {
 
 private struct PanelBrightness: View {
     @ObservedObject var controller: DisplayBrightnessController
+    let extra: ExtraBrightnessController
     @ObservedObject var saver: BatterySaverController
+    let logo: LogoControl
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(controller.displays) { display in
                 if controller.displays.count > 1 { Text(display.name).lineLimit(1) }
                 if let percent = display.percent {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sun.max").accessibilityHidden(true)
-                        Slider(value: Binding(get: { controller.displays.first { $0.id == display.id }?.percent ?? percent },
-                                              set: { controller.setBrightness($0, for: display.id) }),
-                               in: 0...100, onEditingChanged: controller.setEditing)
-                            .accessibilityLabel("\(display.name) brightness")
-                        Text("\(Int(percent.rounded()))%").monospacedDigit().frame(width: 38, alignment: .trailing)
-                    }
+                    DisplaySlider(display: display, percent: percent, controller: controller, extra: extra)
                 } else {
                     Text("Its brightness can't be changed from here.")
                 }
             }
             if let error = controller.error { Text(error).foregroundStyle(.red) }
+            ExtraBrightnessSwitches(controller: controller, extra: extra).font(.system(size: 13))
             Toggle("Dim the display on battery", isOn: $saver.enabled).font(.system(size: 13)).toggleStyle(.checkbox)
+            LogoLightSlider(logo: logo).font(.system(size: 13)).padding(.top, 4)
         }
         .font(.system(size: 12))
     }

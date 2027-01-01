@@ -67,7 +67,7 @@ struct WattwindMain: App {
         .windowResizability(.contentSize)
 
         Window("Display Brightness", id: "displayBrightness") {
-            DisplayBrightnessCard(controller: model.displayBrightness)
+            DisplayBrightnessCard(controller: model.displayBrightness, extra: model.extra, logo: model.logo)
                 .padding(16)
                 .frame(width: 420)
         }

@@ -118,7 +118,12 @@ final class AppModel: ObservableObject {
     let displayBrightness = DisplayBrightnessController()
     let fans = FanController()
     let chargeLimit = ChargeLimitController()
+    let logo = LogoControl()
     lazy var batterySaver = BatterySaverController(brightness: displayBrightness)
+    lazy var extra = ExtraBrightnessController(screens: BoostHardware(brightness: displayBrightness))
+    lazy var extraKeys = ExtraBrightnessKeys(extra: extra)
+    private let levelPanel = LevelPanel()
+    private var saverChanges: AnyCancellable?
     @Published var brightnessImpact = BrightnessImpactSummary()
     enum Page: String { case battery, activity, fans }
     @Published var page = Page(rawValue: UserDefaults.standard.string(forKey: "page") ?? "") ?? .battery {
@@ -194,6 +199,13 @@ final class AppModel: ObservableObject {
                 self.refreshLiveWatts()
             }
         }
+        extra.onStep = { [weak self] in self?.levelPanel.show($0) }
+        extra.onChange = { [weak self] in self?.extraKeys.refresh() }
+        displayBrightness.onChange = { [weak self] in self?.extra.baseChanged($0, to: $1) }
+        saverChanges = batterySaver.$enabled.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.tellPower() }
+        notifications.append(NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.extra.stop() }
+        })
         let center = NSWorkspace.shared.notificationCenter
         notifications.append(center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
@@ -209,6 +221,7 @@ final class AppModel: ObservableObject {
                 self?.screensAsleep = false
                 self?.configureRefreshTimer()
                 self?.displayBrightness.resumeMonitoringIfNeeded()
+                self?.extra.update()
                 self?.refreshLiveWatts()
                 if self?.analyticsVisible == true { self?.refreshPage() }
             }
@@ -264,6 +277,7 @@ final class AppModel: ObservableObject {
         self.batterySnapshot = snap
         if analyticsVisible { displayBrightness.refresh() }
         if let snap { batterySaver.update(onBattery: !snap.externalConnected) }
+        tellPower()
         if analyticsVisible, !averaging, Date().timeIntervalSince(lastAverageRefresh) >= 60,
            let snap, snap.fullWh > 0 {
             averaging = true
@@ -274,6 +288,11 @@ final class AppModel: ObservableObject {
             }
         }
         self.lastLiveRefresh = Date()
+    }
+
+    private func tellPower() {
+        guard let snap = batterySnapshot else { extra.update(); return }
+        extra.power(onBattery: !snap.externalConnected, percent: snap.percent, saverDims: batterySaver.enabled)
     }
 
     func refreshAll() {

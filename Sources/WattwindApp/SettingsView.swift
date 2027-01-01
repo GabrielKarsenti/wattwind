@@ -11,6 +11,7 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            ExtraBrightnessSettings(controller: model.displayBrightness, extra: model.extra, keys: model.extraKeys)
             BatterySaverSettings(controller: model.batterySaver)
             Section("Efficient monitoring") {
                 Text("Close analytics to reduce background work. Live app rankings refresh every 15 seconds while visible; the menu bar refreshes every minute and when charging changes.")
