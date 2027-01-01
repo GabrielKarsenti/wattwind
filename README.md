@@ -12,6 +12,8 @@ Wattwind is a changed and extended version of [OpenMacBattery](https://github.co
 
 **Fans.** Automatic, full speed, a set speed or a speed that follows a temperature, for each fan or both together. Speeds can be saved as presets. The Fans page shows how long they ran, how fast, how hot the Mac was and which apps were using the most.
 
+**Display.** Brightness for each display, darker than the lowest step, and extra brightness up to 200% on a display that can do HDR. On a MacBook Pro whose Apple logo has a light, also how bright that is. Swoop shows the same level, because macOS keeps it.
+
 Everything can be done from the menu bar. The window is for looking at the history.
 
 ## Install
@@ -70,6 +72,8 @@ wattwind activity log --off
 - An app that runs for less than a minute can be missed.
 - Some of what belongs to macOS can't be read without administrator rights.
 - Fan control was written for Apple silicon and has been tried on one Mac, a 16-inch MacBook Pro with an M1 Max.
+- Extra brightness uses the display's HDR range, so it costs battery and heat, and macOS can lower it. It waits while the Mac is hot, the lid is closed or another app such as Vivid does the same. How bright the screen really gets was not measured.
+- The logo uses a private part of macOS 27, so an update may end it. macOS limits it by the light in the room and looks again only when that light changes or the screen wakes, so a first change can take a while to show.
 - Temperatures, GPU, power and heat depend on what the Mac reports. A dash means there was no reading.
 
 ## Remove it
@@ -90,6 +94,7 @@ Move Wattwind to the Trash. To delete the history too, delete `~/Library/Applica
 - A new menu bar panel that holds every control
 - Dimming the display on battery, and what brightness costs
 - A slider for macOS's own charge limit, from 80 to 100%
+- Extra brightness up to 200%, and the brightness of the Apple logo on the lid
 - One background collector that runs once a minute on the minute
 
 ## License
